@@ -1,121 +1,142 @@
-import { useState } from 'react'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import heroImg from './assets/hero.png'
-import './App.css'
+import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import { useInitSettings } from './hooks/useInitSettings';
+
+// Layouts
+import MainLayout from './layouts/MainLayout';
+import PublicLayout from './layouts/PublicLayout';
+
+// Public pages
+import Landing from './pages/public/Landing';
+import { Login, Register, ConfirmEmail, ForgotPassword, ResetPassword } from './pages/public/Auth';
+
+// App pages
+import Home from './pages/app/Home';
+import Profile from './pages/app/Profile';
+import Settings from './pages/app/Settings';
+import Search from './pages/app/Search';
+
+// Finance module
+import Finance from './pages/app/Finance';
+import { Transactions, Debts, Budget, FinancialGoals, FinanceAnalytics } from './pages/app/Finance';
+
+// Medications
+import Medications from './pages/app/Medications';
+
+// Other modules
+import Health from './pages/app/Health';
+import Inventory from './pages/app/Inventory';
+import Kitchen from './pages/app/Kitchen';
+import Calendar from './pages/app/Calendar';
+import Tasks from './pages/app/Tasks';
+import Projects from './pages/app/Projects';
+import Contacts from './pages/app/Contacts';
+import Hobbies from './pages/app/Hobbies';
+import Media from './pages/app/Media';
+import Notes from './pages/app/Notes';
+import Study from './pages/app/Study';
+import Pets from './pages/app/Pets';
+import Safety from './pages/app/Safety';
+import MapPage from './pages/app/Map';
+import Partner from './pages/app/Partner';
+import Family from './pages/app/Family';
+
+// Error pages
+import { NotFound, ServerError, Offline } from './pages/errors';
+
+import './index.css';
 
 function App() {
-  const [count, setCount] = useState(0)
+  useInitSettings();
 
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.tsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
+    <BrowserRouter>
+      <Routes>
+        {/* Public routes */}
+        <Route element={<PublicLayout />}>
+          <Route path="/" element={<Landing />} />
+          <Route path="/login" element={<Login />} />
+          <Route path="/register" element={<Register />} />
+          <Route path="/confirm-email" element={<ConfirmEmail />} />
+          <Route path="/forgot-password" element={<ForgotPassword />} />
+          <Route path="/reset-password" element={<ResetPassword />} />
+        </Route>
 
-      <div className="ticks"></div>
+        {/* App routes (authenticated) */}
+        <Route element={<MainLayout />}>
+          {/* Main pages */}
+          <Route path="/home" element={<Home />} />
+          <Route path="/profile" element={<Profile />} />
+          <Route path="/settings" element={<Settings />} />
+          <Route path="/search" element={<Search />} />
 
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
+          {/* Finance module */}
+          <Route path="/finance" element={<Finance />} />
+          <Route path="/finance/transactions" element={<Transactions />} />
+          <Route path="/finance/debts" element={<Debts />} />
+          <Route path="/finance/budget" element={<Budget />} />
+          <Route path="/finance/goals" element={<FinancialGoals />} />
+          <Route path="/finance/analytics" element={<FinanceAnalytics />} />
 
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
+          {/* Health module */}
+          <Route path="/health" element={<Health />} />
+          <Route path="/health/medications" element={<Medications />} />
+          <Route path="/health/*" element={<Health />} />
+
+          {/* Inventory module */}
+          <Route path="/inventory" element={<Inventory />} />
+          <Route path="/inventory/*" element={<Inventory />} />
+
+          {/* Kitchen module */}
+          <Route path="/kitchen" element={<Kitchen />} />
+          <Route path="/kitchen/*" element={<Kitchen />} />
+
+          {/* Planner module */}
+          <Route path="/calendar" element={<Calendar />} />
+          <Route path="/tasks" element={<Tasks />} />
+          <Route path="/projects" element={<Projects />} />
+          <Route path="/projects/:id" element={<Projects />} />
+
+          {/* Contacts module */}
+          <Route path="/contacts" element={<Contacts />} />
+          <Route path="/contacts/add" element={<Contacts />} />
+          <Route path="/contacts/:id" element={<Contacts />} />
+
+          {/* Hobbies module */}
+          <Route path="/hobbies" element={<Hobbies />} />
+          <Route path="/hobbies/:id" element={<Hobbies />} />
+
+          {/* Media module */}
+          <Route path="/media" element={<Media />} />
+          <Route path="/media/*" element={<Media />} />
+
+          {/* Notes module */}
+          <Route path="/notes" element={<Notes />} />
+          <Route path="/notes/*" element={<Notes />} />
+
+          {/* Study module */}
+          <Route path="/study" element={<Study />} />
+          <Route path="/study/*" element={<Study />} />
+
+          {/* Pets module */}
+          <Route path="/pets" element={<Pets />} />
+          <Route path="/pets/:id" element={<Pets />} />
+
+          {/* Safety & Map */}
+          <Route path="/safety" element={<Safety />} />
+          <Route path="/map" element={<MapPage />} />
+
+          {/* Shared spaces */}
+          <Route path="/partner" element={<Partner />} />
+          <Route path="/family" element={<Family />} />
+        </Route>
+
+        {/* Error pages */}
+        <Route path="/500" element={<ServerError />} />
+        <Route path="/offline" element={<Offline />} />
+        <Route path="*" element={<NotFound />} />
+      </Routes>
+    </BrowserRouter>
+  );
 }
 
-export default App
+export default App;
