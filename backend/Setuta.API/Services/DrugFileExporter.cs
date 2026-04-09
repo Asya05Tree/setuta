@@ -3,6 +3,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using Microsoft.EntityFrameworkCore;
 using Setuta.API.Data;
+using Setuta.API.Models;
 
 namespace Setuta.API.Services;
 
@@ -52,6 +53,7 @@ public class DrugFileExporter
 
     /// <summary>
     /// Exports drugs from a single source to its JSON file.
+    /// Source data comes from DrugReferences (the per-source raw catalogs).
     /// </summary>
     public async Task<int> ExportSourceAsync(string source)
     {
@@ -61,26 +63,13 @@ public class DrugFileExporter
         var filePath = Path.Combine(_outputDir, $"{source}_drugs.json");
         await File.WriteAllTextAsync(filePath, json);
 
-        // Count entries (deserialize is wasteful but simple; count from DB instead)
         using var scope = _scopeFactory.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-        var count = await GetSourceQuery(db, source).CountAsync();
+        var count = await db.DrugReferences.CountAsync(r => r.Source == source);
 
         _logger.LogInformation("Exported {Count} drugs from {Source} to {File}", count, source, filePath);
         return count;
     }
-
-    private static IQueryable<Models.Drug> GetSourceQuery(AppDbContext db, string source) => source switch
-    {
-        "drlz" => db.Drugs
-            .Where(d => d.SourceUrl == "drlz-registry"
-                || (d.SourceUrl != "" && !d.SourceUrl.Contains("compendium") && !d.SourceUrl.Contains("tabletki") && d.SourceUrl != "manual")),
-        "compendium" => db.Drugs
-            .Where(d => d.SourceUrl.Contains("compendium")),
-        "tabletki" => db.Drugs
-            .Where(d => d.SourceUrl.Contains("tabletki")),
-        _ => throw new ArgumentException($"Unknown source: {source}")
-    };
 
     /// <summary>
     /// Returns drugs from a source as a JSON string (for the GET endpoint).
@@ -90,56 +79,51 @@ public class DrugFileExporter
         using var scope = _scopeFactory.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
 
-        var drugs = await GetSourceQuery(db, source)
-            .Include(d => d.ActiveSubstances)
-            .Include(d => d.InteractionEntries)
-            .Include(d => d.Synonyms)
-            .OrderBy(d => d.Name)
+        var refs = await db.DrugReferences
+            .Where(r => r.Source == source)
+            .OrderBy(r => r.Name)
             .ToListAsync();
 
-        var exportEntries = drugs.Select(MapToExport).ToList();
+        var exportEntries = refs.Select(MapToExport).ToList();
         return JsonSerializer.Serialize(exportEntries, JsonOptions);
     }
 
-    private DrugExportEntry MapToExport(Models.Drug d) => new()
+    private static DrugExportEntry MapToExport(DrugReference r)
     {
-        Name = d.Name,
-        Inn = NonEmpty(d.Inn),
-        InnLat = NonEmpty(d.InnLat),
-        Manufacturer = NonEmpty(d.Manufacturer),
-        Composition = NonEmpty(d.Composition),
-        Indications = NonEmpty(d.Indications),
-        Contraindications = NonEmpty(d.Contraindications),
-        Usage = NonEmpty(d.Usage),
-        SideEffects = NonEmpty(d.SideEffects),
-        Interactions = NonEmpty(d.Interactions),
-        Overdose = NonEmpty(d.Overdose),
-        Storage = NonEmpty(d.Storage),
-        Dispensing = NonEmpty(d.Dispensing),
-        SourceUrl = NonEmpty(d.SourceUrl),
-        ActiveSubstances = d.ActiveSubstances.Count > 0
-            ? d.ActiveSubstances.Select(s => new ActiveSubstanceExport
-            {
-                NameUa = s.NameUa,
-                NameLat = NonEmpty(s.NameLat),
-                Concentration = NonEmpty(s.Concentration),
-            }).ToList()
-            : null,
-        InteractionEntries = d.InteractionEntries.Count > 0
-            ? d.InteractionEntries.Select(i => new InteractionExport
-            {
-                SubstanceName = i.SubstanceName,
-                Type = i.Type,
-                Quote = i.Quote,
-            }).ToList()
-            : null,
-        Synonyms = d.Synonyms.Count > 0
-            ? d.Synonyms.Select(s => s.Name).ToList()
-            : null,
-        ContraindicationKeywords = d.ContraindicationKeywords.Count > 0 ? d.ContraindicationKeywords : null,
-        SideEffectKeywords = d.SideEffectKeywords.Count > 0 ? d.SideEffectKeywords : null,
-        OverdoseKeywords = d.OverdoseKeywords.Count > 0 ? d.OverdoseKeywords : null,
-    };
+        var subs = TryDeserialize<List<ActiveSubstanceExport>>(r.ActiveSubstancesJson);
+        var ints = TryDeserialize<List<InteractionExport>>(r.InteractionEntriesJson);
+
+        return new DrugExportEntry
+        {
+            Name = r.Name,
+            Inn = NonEmpty(r.Inn),
+            InnLat = NonEmpty(r.InnLat),
+            Manufacturer = NonEmpty(r.Manufacturer),
+            Composition = NonEmpty(r.Composition),
+            Indications = NonEmpty(r.Indications),
+            Contraindications = NonEmpty(r.Contraindications),
+            Usage = NonEmpty(r.Usage),
+            SideEffects = NonEmpty(r.SideEffects),
+            Interactions = NonEmpty(r.Interactions),
+            Overdose = NonEmpty(r.Overdose),
+            Storage = NonEmpty(r.Storage),
+            Dispensing = NonEmpty(r.Dispensing),
+            SourceUrl = NonEmpty(r.SourceUrl),
+            ActiveSubstances = subs?.Count > 0 ? subs : null,
+            InteractionEntries = ints?.Count > 0 ? ints : null,
+            Synonyms = null,
+            ContraindicationKeywords = r.ContraindicationKeywords.Count > 0 ? r.ContraindicationKeywords : null,
+            SideEffectKeywords = r.SideEffectKeywords.Count > 0 ? r.SideEffectKeywords : null,
+            OverdoseKeywords = r.OverdoseKeywords.Count > 0 ? r.OverdoseKeywords : null,
+        };
+    }
+
+    private static T? TryDeserialize<T>(string json) where T : class
+    {
+        if (string.IsNullOrWhiteSpace(json) || json == "[]") return null;
+        try { return JsonSerializer.Deserialize<T>(json, new JsonSerializerOptions { PropertyNameCaseInsensitive = true }); }
+        catch { return null; }
+    }
 
     private static string? NonEmpty(string value) =>
         string.IsNullOrWhiteSpace(value) ? null : value;

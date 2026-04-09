@@ -74,25 +74,15 @@ public class LinkImportService
         var scraper = scope.ServiceProvider.GetRequiredService<CompendiumScraper>();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
 
-        var drug = await scraper.ScrapeInstructionAsync(url);
+        var canonicalUrl = CompendiumCrawler.NormalizeDecUrl(url);
+        var drug = await scraper.ScrapeInstructionAsync(canonicalUrl);
         if (drug == null)
         {
             result.Failed.Add(new LinkResult(url, "Не вдалося отримати дані зі сторінки"));
             return;
         }
 
-        // Check if already exists
-        var exists = await db.Drugs.AnyAsync(
-            d => EF.Functions.ILike(d.Name, drug.Name), ct);
-        if (exists)
-        {
-            result.Skipped.Add(new LinkResult(url, $"Вже існує: {drug.Name}"));
-            return;
-        }
-
-        db.Drugs.Add(drug);
-        await db.SaveChangesAsync(ct);
-        result.Imported.Add(new LinkResult(url, drug.Name));
+        await SaveScrapedReferenceAsync(db, drug, "compendium", canonicalUrl, url, result, ct);
     }
 
     private async Task ImportFromTabletkiAsync(string url, LinkImportResult result, CancellationToken ct)
@@ -108,17 +98,36 @@ public class LinkImportService
             return;
         }
 
-        var exists = await db.Drugs.AnyAsync(
-            d => EF.Functions.ILike(d.Name, drug.Name), ct);
-        if (exists)
+        await SaveScrapedReferenceAsync(db, drug, "tabletki", url, url, result, ct);
+    }
+
+    /// <summary>
+    /// Persists a scraped Drug as a DrugReference row in the appropriate per-source slice.
+    /// Dedup happens only within that source.
+    /// </summary>
+    private static async Task SaveScrapedReferenceAsync(
+        AppDbContext db, Drug drug, string source, string canonicalUrl,
+        string originalUrl, LinkImportResult result, CancellationToken ct)
+    {
+        var key = NameNormalizer.Normalize(drug.Name);
+        if (string.IsNullOrEmpty(key))
         {
-            result.Skipped.Add(new LinkResult(url, $"Вже існує: {drug.Name}"));
+            result.Failed.Add(new LinkResult(originalUrl, "Не вдалося нормалізувати назву"));
             return;
         }
 
-        db.Drugs.Add(drug);
+        var exists = await db.DrugReferences.AnyAsync(
+            r => r.Source == source && (r.SourceUrl == canonicalUrl || r.NameNormalized == key), ct);
+        if (exists)
+        {
+            result.Skipped.Add(new LinkResult(originalUrl, $"Вже існує в {source}: {drug.Name}"));
+            return;
+        }
+
+        var refEntry = DrugReference.FromScrapedDrug(drug, source, key, canonicalUrl);
+        db.DrugReferences.Add(refEntry);
         await db.SaveChangesAsync(ct);
-        result.Imported.Add(new LinkResult(url, drug.Name));
+        result.Imported.Add(new LinkResult(originalUrl, drug.Name));
     }
 
     private async Task ImportFromTabletkiCategoryAsync(string url, LinkImportResult result, CancellationToken ct)

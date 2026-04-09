@@ -54,7 +54,6 @@ public class DrugImportService
             var compendiumCrawler = scope.ServiceProvider.GetRequiredService<CompendiumCrawler>();
             var tabletkiScraper = scope.ServiceProvider.GetRequiredService<TabletkiScraper>();
             var drlzImporter = scope.ServiceProvider.GetRequiredService<DrlzImporter>();
-            var compendiumScraper = scope.ServiceProvider.GetRequiredService<CompendiumScraper>();
 
             try
             {
@@ -120,10 +119,9 @@ public class DrugImportService
                     tabletkiProgress.Error = ex.Message;
                 }
 
-                // Phase 4: Enrich DRLZ-only entries with Compendium instructions
-                _logger.LogInformation("=== Phase 4: Enriching DRLZ entries ===");
-                progress.CurrentItem = "Фаза 4: Збагачення даних...";
-                await EnrichDrlzEntriesAsync(compendiumScraper, progress, cts.Token);
+                // Phase 4 (canonical merge) is no longer needed: DrugService now
+                // materializes canonical Drug rows lazily on first search by grouping
+                // DrugReferences by NormalizedName across all sources.
 
                 // Done
                 progress.Status = "completed";
@@ -131,8 +129,15 @@ public class DrugImportService
 
                 using var dbScope = _scopeFactory.CreateScope();
                 var db = dbScope.ServiceProvider.GetRequiredService<AppDbContext>();
-                var totalCount = await db.Drugs.CountAsync();
-                _logger.LogInformation("=== Import complete! Total drugs in DB: {Count} ===", totalCount);
+                var refCount = await db.DrugReferences.CountAsync();
+                var bySource = await db.DrugReferences
+                    .GroupBy(r => r.Source)
+                    .Select(g => new { g.Key, Count = g.Count() })
+                    .ToListAsync();
+                _logger.LogInformation(
+                    "=== Import complete! Total reference rows: {Count}. By source: {Breakdown} ===",
+                    refCount,
+                    string.Join(", ", bySource.Select(b => $"{b.Key}={b.Count}")));
             }
             catch (OperationCanceledException)
             {
@@ -286,98 +291,4 @@ public class DrugImportService
         }
     }
 
-    /// <summary>
-    /// Enriches DRLZ-only entries (which have no instructions) by scraping
-    /// their data from Compendium.
-    /// </summary>
-    private async Task EnrichDrlzEntriesAsync(
-        CompendiumScraper compendiumScraper,
-        ImportProgress progress,
-        CancellationToken ct)
-    {
-        using var scope = _scopeFactory.CreateScope();
-        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-
-        var drlzOnlyDrugs = await db.Drugs
-            .Where(d => d.SourceUrl == "drlz-registry" && d.Composition == "")
-            .Select(d => new { d.Id, d.Name })
-            .Take(2000)
-            .ToListAsync(ct);
-
-        _logger.LogInformation("Found {Count} DRLZ-only entries to enrich", drlzOnlyDrugs.Count);
-
-        var enriched = 0;
-        foreach (var entry in drlzOnlyDrugs)
-        {
-            ct.ThrowIfCancellationRequested();
-            progress.CurrentItem = $"Збагачення: {entry.Name}";
-
-            try
-            {
-                var searchResults = await compendiumScraper.SearchAsync(entry.Name);
-                if (searchResults.Count == 0) continue;
-
-                var bestMatch = searchResults.FirstOrDefault(r =>
-                    r.Name.Contains(entry.Name, StringComparison.OrdinalIgnoreCase) ||
-                    entry.Name.Contains(r.Name, StringComparison.OrdinalIgnoreCase));
-
-                if (bestMatch == default) bestMatch = searchResults[0];
-
-                var scraped = await compendiumScraper.ScrapeInstructionAsync(bestMatch.Url);
-                if (scraped == null) continue;
-
-                var drug = await db.Drugs
-                    .Include(d => d.ActiveSubstances)
-                    .Include(d => d.InteractionEntries)
-                    .FirstOrDefaultAsync(d => d.Id == entry.Id, ct);
-
-                if (drug == null) continue;
-
-                drug.Composition = scraped.Composition;
-                drug.Indications = scraped.Indications;
-                drug.Contraindications = scraped.Contraindications;
-                drug.Usage = scraped.Usage;
-                drug.SideEffects = scraped.SideEffects;
-                drug.Interactions = scraped.Interactions;
-                drug.Overdose = scraped.Overdose;
-                drug.Storage = scraped.Storage;
-                drug.Dispensing = scraped.Dispensing;
-                drug.ContraindicationKeywords = scraped.ContraindicationKeywords;
-                drug.SideEffectKeywords = scraped.SideEffectKeywords;
-                drug.OverdoseKeywords = scraped.OverdoseKeywords;
-                drug.SourceUrl = bestMatch.Url;
-                drug.UpdatedAt = DateTime.UtcNow;
-
-                if (drug.ActiveSubstances.Count == 0 && scraped.ActiveSubstances.Count > 0)
-                {
-                    foreach (var sub in scraped.ActiveSubstances)
-                    {
-                        sub.DrugId = drug.Id;
-                        drug.ActiveSubstances.Add(sub);
-                    }
-                }
-
-                if (drug.InteractionEntries.Count == 0 && scraped.InteractionEntries.Count > 0)
-                {
-                    foreach (var ie in scraped.InteractionEntries)
-                    {
-                        ie.DrugId = drug.Id;
-                        drug.InteractionEntries.Add(ie);
-                    }
-                }
-
-                await db.SaveChangesAsync(ct);
-                enriched++;
-
-                await Task.Delay(1000, ct);
-            }
-            catch (OperationCanceledException) { throw; }
-            catch (Exception ex)
-            {
-                _logger.LogWarning(ex, "Failed to enrich: {Name}", entry.Name);
-            }
-        }
-
-        _logger.LogInformation("Enriched {Count} DRLZ entries with instruction data", enriched);
-    }
 }

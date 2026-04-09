@@ -681,6 +681,8 @@ public class DrugSeeder
         return new Drug
         {
             Name = name,
+            NormalizedName = NameNormalizer.Normalize(name),
+            Sources = new List<string> { "manual" },
             Inn = inn,
             InnLat = innLat,
             Manufacturer = manufacturer,

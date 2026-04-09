@@ -1,6 +1,6 @@
 import type { DrugDbEntry, RecommendedItem } from '../types/medications';
 
-const API_BASE = 'http://localhost:5253/api';
+export const API_BASE = 'http://localhost:5253/api';
 
 // ========== Drug Cache ==========
 // Drugs are cached in memory after first fetch so that getDrugById stays synchronous.

@@ -74,6 +74,10 @@ namespace Setuta.API.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<string>("NormalizedName")
+                        .IsRequired()
+                        .HasColumnType("text");
+
                     b.Property<string>("Overdose")
                         .IsRequired()
                         .HasColumnType("text");
@@ -94,6 +98,10 @@ namespace Setuta.API.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.PrimitiveCollection<List<string>>("Sources")
+                        .IsRequired()
+                        .HasColumnType("text[]");
+
                     b.Property<string>("Storage")
                         .IsRequired()
                         .HasColumnType("text");
@@ -110,6 +118,8 @@ namespace Setuta.API.Migrations
                     b.HasIndex("Inn");
 
                     b.HasIndex("Name");
+
+                    b.HasIndex("NormalizedName");
 
                     b.ToTable("Drugs");
                 });
@@ -253,6 +263,10 @@ namespace Setuta.API.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .HasColumnType("text");
+
                     b.Property<string>("SourceUrl")
                         .IsRequired()
                         .HasColumnType("text");
@@ -273,6 +287,12 @@ namespace Setuta.API.Migrations
                     b.HasIndex("Inn");
 
                     b.HasIndex("NameNormalized");
+
+                    b.HasIndex("Source");
+
+                    b.HasIndex("Source", "NameNormalized");
+
+                    b.HasIndex("Source", "SourceUrl");
 
                     b.ToTable("DrugReferences");
                 });

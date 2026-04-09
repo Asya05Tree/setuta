@@ -36,18 +36,9 @@ public partial class TabletkiScraper
     private readonly ILogger<TabletkiScraper> _logger;
     private const string BaseUrl = "https://tabletki.ua";
 
-    private static readonly string[] UkLetters =
-    [
-        "а", "б", "в", "г", "ґ", "д", "е", "є", "ж", "з", "и", "і", "ї", "й",
-        "к", "л", "м", "н", "о", "п", "р", "с", "т", "у", "ф", "х", "ц", "ч",
-        "ш", "щ", "ю", "я"
-    ];
-
-    private static readonly string[] LatLetters =
-    [
-        "a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m",
-        "n", "o", "p", "q", "r", "s", "t", "u", "v", "w", "x", "y", "z"
-    ];
+    // tabletki.ua publishes a sitemap of all trade-name pages — much more reliable
+    // than alphabetical browsing (the /uk/drugs/letter-X/ paths return 404 now).
+    private const string TradenameSitemapUrl = "https://tabletki.ua/sitemap/sitemap-tradename-1.xml";
 
     public TabletkiScraper(HttpClient http, IServiceScopeFactory scopeFactory, ILogger<TabletkiScraper> logger)
     {
@@ -61,127 +52,66 @@ public partial class TabletkiScraper
     }
 
     /// <summary>
-    /// Discovers all drug page URLs from tabletki.ua by browsing the alphabetical index.
+    /// Discovers all drug pages from tabletki.ua by reading the trade-name sitemap.
+    /// The sitemap contains ~20k drug URLs in the form https://tabletki.ua/{Name}/.
+    /// This is much more reliable than the old letter-by-letter HTML browse — those
+    /// /uk/drugs/letter-X/ pages return 404 and the alphabet is now JS-rendered.
     /// </summary>
     public async Task<List<(string Name, string Url)>> DiscoverAllDrugsAsync(
         ImportProgress progress, CancellationToken ct = default)
     {
+        progress.CurrentItem = "tabletki.ua: завантаження sitemap...";
         var allDrugs = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
-        var allLetters = UkLetters.Concat(LatLetters).ToList();
-
-        foreach (var letter in allLetters)
+        try
         {
-            ct.ThrowIfCancellationRequested();
-            progress.CurrentItem = $"tabletki.ua: літера {letter.ToUpper()}...";
+            var xml = await FetchWithCurlAsync(TradenameSitemapUrl);
+            var locs = SitemapLocRegex().Matches(xml);
 
-            try
+            foreach (Match m in locs)
             {
-                var results = await DiscoverByLetterAsync(letter, ct);
-                foreach (var (name, url) in results)
-                {
-                    if (!allDrugs.ContainsKey(url))
-                        allDrugs[url] = name;
-                }
+                ct.ThrowIfCancellationRequested();
+                var url = HtmlEntity.DeEntitize(m.Groups[1].Value).Trim();
+                if (string.IsNullOrEmpty(url)) continue;
+                if (allDrugs.ContainsKey(url)) continue;
 
-                _logger.LogInformation("tabletki.ua letter '{Letter}': {Count} drugs (total: {Total})",
-                    letter, results.Count, allDrugs.Count);
+                // Slug-derived placeholder name. The real product name will be picked
+                // up by ScrapeInstructionAsync from the H1 / data-ga-product-name attr.
+                var slugName = ExtractSlugName(url);
+                allDrugs[url] = slugName;
+            }
 
-                await Task.Delay(600, ct);
-            }
-            catch (OperationCanceledException) { throw; }
-            catch (Exception ex)
-            {
-                _logger.LogWarning(ex, "tabletki.ua: failed letter '{Letter}'", letter);
-            }
+            _logger.LogInformation("tabletki.ua sitemap: discovered {Count} trade names", allDrugs.Count);
+        }
+        catch (OperationCanceledException) { throw; }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "tabletki.ua: failed to fetch sitemap {Url}", TradenameSitemapUrl);
         }
 
         progress.TotalDiscovered = allDrugs.Count;
         return allDrugs.Select(kv => (kv.Value, kv.Key)).ToList();
     }
 
-    private async Task<List<(string Name, string Url)>> DiscoverByLetterAsync(
-        string letter, CancellationToken ct)
+    /// <summary>
+    /// Extracts a human-readable name from the trailing slug of a tabletki URL,
+    /// e.g. "https://tabletki.ua/Дуфалак/" → "Дуфалак",
+    ///      "https://tabletki.ua/Нурофен-для-детей/" → "Нурофен для детей".
+    /// </summary>
+    private static string ExtractSlugName(string url)
     {
-        var results = new List<(string, string)>();
-        var page = 1;
-        var hasMore = true;
-
-        while (hasMore)
+        try
         {
-            ct.ThrowIfCancellationRequested();
-
-            var url = page == 1
-                ? $"{BaseUrl}/uk/drugs/letter-{HttpUtility.UrlEncode(letter)}/"
-                : $"{BaseUrl}/uk/drugs/letter-{HttpUtility.UrlEncode(letter)}/page-{page}/";
-
-            try
-            {
-                var html = await FetchWithCurlAsync(url);
-                var doc = new HtmlDocument();
-                doc.LoadHtml(html);
-
-                // Product cards have data-ga-product-name and data-ga-product-id attributes
-                var productCards = doc.DocumentNode.SelectNodes("//*[@data-ga-product-name and @data-ga-product-id]");
-
-                if (productCards == null || productCards.Count == 0)
-                {
-                    // Fallback: look for links to product pages /uk/{Name}/{SkuId}/
-                    var links = doc.DocumentNode.SelectNodes("//a[contains(@href, '/uk/')]");
-                    if (links != null)
-                    {
-                        foreach (var link in links)
-                        {
-                            var href = link.GetAttributeValue("href", "");
-                            if (!ProductPageUrlRegex().IsMatch(href)) continue;
-
-                            var name = HtmlEntity.DeEntitize(link.InnerText).Trim();
-                            if (string.IsNullOrWhiteSpace(name) || name.Length < 2 || name.Length > 200) continue;
-
-                            var fullUrl = href.StartsWith("http") ? href : $"{BaseUrl}{href}";
-                            results.Add((name, fullUrl));
-                        }
-                    }
-
-                    hasMore = false;
-                    continue;
-                }
-
-                var foundOnPage = 0;
-                foreach (var card in productCards)
-                {
-                    var productName = card.GetAttributeValue("data-ga-product-name", "");
-                    var productId = card.GetAttributeValue("data-ga-product-id", "");
-                    if (string.IsNullOrWhiteSpace(productName) || string.IsNullOrWhiteSpace(productId)) continue;
-
-                    // Find the link to the product page within this card
-                    var productLink = card.SelectSingleNode(".//a[contains(@href, '/uk/')]");
-                    var href = productLink?.GetAttributeValue("href", "");
-
-                    if (string.IsNullOrWhiteSpace(href)) continue;
-                    var fullUrl = href.StartsWith("http") ? href : $"{BaseUrl}{href}";
-
-                    results.Add((productName, fullUrl));
-                    foundOnPage++;
-                }
-
-                hasMore = foundOnPage >= 15;
-                page++;
-                await Task.Delay(400, ct);
-            }
-            catch (HttpRequestException ex) when (ex.StatusCode == System.Net.HttpStatusCode.NotFound)
-            {
-                hasMore = false;
-            }
-            catch (OperationCanceledException) { throw; }
-            catch (Exception ex)
-            {
-                _logger.LogWarning(ex, "tabletki.ua: failed page {Page} for letter '{Letter}'", page, letter);
-                hasMore = false;
-            }
+            var trimmed = url.TrimEnd('/');
+            var lastSlash = trimmed.LastIndexOf('/');
+            var slug = lastSlash >= 0 ? trimmed[(lastSlash + 1)..] : trimmed;
+            slug = HttpUtility.UrlDecode(slug);
+            return slug.Replace('-', ' ').Trim();
         }
-
-        return results;
+        catch
+        {
+            return url;
+        }
     }
 
     /// <summary>
@@ -355,7 +285,9 @@ public partial class TabletkiScraper
     }
 
     /// <summary>
-    /// Crawls and saves all discovered drugs from tabletki.ua.
+    /// Crawls and saves all discovered drugs from tabletki.ua into DrugReferences
+    /// with Source="tabletki". Dedup happens only within Source="tabletki" — DRLZ /
+    /// Compendium rows with the same name are not affected.
     /// </summary>
     public async Task CrawlAndSaveAllAsync(
         List<(string Name, string Url)> drugs,
@@ -372,9 +304,13 @@ public partial class TabletkiScraper
                 using var scope = _scopeFactory.CreateScope();
                 var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
 
-                // Skip if already in DB
-                var exists = await db.Drugs.AnyAsync(
-                    d => d.SourceUrl == url || EF.Functions.ILike(d.Name, name), ct);
+                // Dedup ONLY against existing tabletki rows
+                var preKey = NameNormalizer.Normalize(name);
+                var exists = await db.DrugReferences.AnyAsync(
+                    r => r.Source == "tabletki" &&
+                         (r.SourceUrl == url ||
+                          (preKey != "" && r.NameNormalized == preKey)),
+                    ct);
                 if (exists)
                 {
                     progress.Skipped++;
@@ -390,17 +326,25 @@ public partial class TabletkiScraper
                     continue;
                 }
 
-                // Double-check by scraped name
-                var existsByName = await db.Drugs.AnyAsync(
-                    d => EF.Functions.ILike(d.Name, drug.Name), ct);
-                if (existsByName)
+                var key = NameNormalizer.Normalize(drug.Name);
+                if (string.IsNullOrEmpty(key))
                 {
                     progress.Skipped++;
                     progress.Processed++;
                     continue;
                 }
 
-                db.Drugs.Add(drug);
+                var existsByKey = await db.DrugReferences.AnyAsync(
+                    r => r.Source == "tabletki" && r.NameNormalized == key, ct);
+                if (existsByKey)
+                {
+                    progress.Skipped++;
+                    progress.Processed++;
+                    continue;
+                }
+
+                var refEntry = DrugReference.FromScrapedDrug(drug, "tabletki", key, url);
+                db.DrugReferences.Add(refEntry);
                 await db.SaveChangesAsync(ct);
                 progress.Added++;
             }
@@ -553,9 +497,9 @@ public partial class TabletkiScraper
     [GeneratedRegex(@"(?:з|із|при|та)\s+([А-ЯЄІЇҐа-яєіїґA-Za-z\s\-]{3,40})")]
     private static partial Regex SubstanceNameRegex();
 
-    // Matches product page URLs like /uk/Нурофен/12345/ (Cyrillic name + numeric ID)
-    [GeneratedRegex(@"/uk/[^/]+/\d+/?$")]
-    private static partial Regex ProductPageUrlRegex();
+    // Captures the contents of <loc>...</loc> elements in a sitemap XML
+    [GeneratedRegex(@"<loc>([^<]+)</loc>")]
+    private static partial Regex SitemapLocRegex();
 
     private static readonly string[] ContraindicationTerms =
     [

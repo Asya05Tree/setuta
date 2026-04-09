@@ -4,6 +4,16 @@ public class Drug
 {
     public int Id { get; set; }
     public string Name { get; set; } = string.Empty;
+    /// <summary>
+    /// Canonical key produced by NameNormalizer. One Drug per NormalizedName.
+    /// Populated from the most-complete reference row when materialized.
+    /// </summary>
+    public string NormalizedName { get; set; } = string.Empty;
+    /// <summary>
+    /// Sources that contributed data to this canonical entry.
+    /// Subset of {"drlz", "compendium", "tabletki", "manual"}.
+    /// </summary>
+    public List<string> Sources { get; set; } = [];
     public string Inn { get; set; } = string.Empty; // International nonproprietary name
     public string InnLat { get; set; } = string.Empty;
     public string Manufacturer { get; set; } = string.Empty;

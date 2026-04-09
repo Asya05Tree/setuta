@@ -9,7 +9,13 @@ public class DrugReference
 {
     public int Id { get; set; }
     public string Name { get; set; } = string.Empty;
-    public string NameNormalized { get; set; } = string.Empty; // lowercase for fast search
+    public string NameNormalized { get; set; } = string.Empty; // canonical key (NameNormalizer)
+    /// <summary>
+    /// Which scraper produced this row: "drlz" | "compendium" | "tabletki" | "manual".
+    /// Each source maintains its own complete catalog — no cross-source dedup at write time.
+    /// Merge happens lazily in DrugService when materializing into the main Drug table.
+    /// </summary>
+    public string Source { get; set; } = string.Empty;
     public string Inn { get; set; } = string.Empty;
     public string InnLat { get; set; } = string.Empty;
     public string Manufacturer { get; set; } = string.Empty;
@@ -34,4 +40,49 @@ public class DrugReference
 
     public DateTime ScrapedAt { get; set; } = DateTime.UtcNow;
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
+
+    /// <summary>
+    /// Builds a DrugReference row from a scraped (in-memory) Drug object.
+    /// Used by Compendium and Tabletki crawlers — they share a Drug-shaped scraper output.
+    /// </summary>
+    public static DrugReference FromScrapedDrug(Drug scraped, string source, string normalizedName, string sourceUrl)
+    {
+        var refEntry = new DrugReference
+        {
+            Name = scraped.Name,
+            NameNormalized = normalizedName,
+            Source = source,
+            Inn = scraped.Inn,
+            InnLat = scraped.InnLat,
+            Manufacturer = scraped.Manufacturer,
+            Composition = scraped.Composition,
+            Indications = scraped.Indications,
+            Contraindications = scraped.Contraindications,
+            Usage = scraped.Usage,
+            SideEffects = scraped.SideEffects,
+            Interactions = scraped.Interactions,
+            Overdose = scraped.Overdose,
+            Storage = scraped.Storage,
+            Dispensing = scraped.Dispensing,
+            SourceUrl = sourceUrl,
+            ContraindicationKeywords = scraped.ContraindicationKeywords,
+            SideEffectKeywords = scraped.SideEffectKeywords,
+            OverdoseKeywords = scraped.OverdoseKeywords,
+            ScrapedAt = DateTime.UtcNow,
+            UpdatedAt = DateTime.UtcNow,
+        };
+
+        if (scraped.ActiveSubstances.Count > 0)
+        {
+            refEntry.ActiveSubstancesJson = System.Text.Json.JsonSerializer.Serialize(
+                scraped.ActiveSubstances.Select(s => new { s.NameUa, s.NameLat, s.Concentration }));
+        }
+        if (scraped.InteractionEntries.Count > 0)
+        {
+            refEntry.InteractionEntriesJson = System.Text.Json.JsonSerializer.Serialize(
+                scraped.InteractionEntries.Select(i => new { i.SubstanceName, i.Type, i.Quote }));
+        }
+
+        return refEntry;
+    }
 }

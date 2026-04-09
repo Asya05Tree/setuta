@@ -32,7 +32,10 @@ public partial class DrlzImporter
 
     /// <summary>
     /// Downloads and imports the DRLZ CSV from data.gov.ua.
-    /// Creates Drug entries with name, INN, manufacturer, composition, storage, form.
+    /// Creates DrugReference entries tagged with Source="drlz". Each row in DrlZ
+    /// becomes one row in DrugReferences. Dedup happens only within Source="drlz"
+    /// by NormalizedName — cross-source dedup is performed lazily by DrugService
+    /// when materializing canonical Drug entries.
     /// </summary>
     public async Task ImportAsync(ImportProgress progress, CancellationToken ct = default)
     {
@@ -133,53 +136,69 @@ public partial class DrlzImporter
                 using var scope = _scopeFactory.CreateScope();
                 var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
 
-                // Check which names already exist in one query
-                var batchNames = batch.Select(b => b.Name.ToLowerInvariant()).ToList();
-                var existingNames = await db.Drugs
-                    .Where(d => batchNames.Contains(d.Name.ToLower()))
-                    .Select(d => d.Name.ToLower())
-                    .ToListAsync(ct);
-                var existingSet = new HashSet<string>(existingNames, StringComparer.OrdinalIgnoreCase);
+                // Compute normalized keys for the whole batch
+                var entryKeys = batch
+                    .Select(b => (Entry: b, Key: NameNormalizer.Normalize(b.Name)))
+                    .Where(x => !string.IsNullOrEmpty(x.Key))
+                    .ToList();
 
-                foreach (var entry in batch)
+                // Dedup ONLY within Source="drlz". A drug in compendium/tabletki
+                // with the same name does not block insertion here.
+                var batchKeys = entryKeys.Select(x => x.Key).Distinct().ToList();
+                var existingKeys = await db.DrugReferences
+                    .Where(r => r.Source == "drlz" && batchKeys.Contains(r.NameNormalized))
+                    .Select(r => r.NameNormalized)
+                    .ToListAsync(ct);
+                var existingSet = new HashSet<string>(existingKeys, StringComparer.Ordinal);
+
+                foreach (var (entry, key) in entryKeys)
                 {
-                    if (existingSet.Contains(entry.Name))
+                    if (existingSet.Contains(key))
                     {
                         progress.Skipped++;
                         progress.Processed++;
                         continue;
                     }
 
-                    var drug = new Drug
+                    var refEntry = new DrugReference
                     {
                         Name = entry.Name,
+                        NameNormalized = key,
+                        Source = "drlz",
                         Inn = entry.Inn,
                         Manufacturer = entry.Manufacturer,
                         Composition = entry.Composition,
                         Storage = entry.Storage,
                         Dispensing = entry.Dispensing,
+                        Usage = !string.IsNullOrEmpty(entry.Form)
+                            ? $"Форма випуску: {entry.Form}"
+                            : "",
                         SourceUrl = !string.IsNullOrEmpty(entry.InstructionUrl) && entry.InstructionUrl.StartsWith("http")
                             ? entry.InstructionUrl
                             : "drlz-registry",
+                        ScrapedAt = DateTime.UtcNow,
+                        UpdatedAt = DateTime.UtcNow,
                     };
 
-                    // Extract active substance from INN
+                    // Active substance from INN goes into JSON column
                     if (!string.IsNullOrEmpty(entry.Inn))
                     {
-                        drug.ActiveSubstances.Add(new DrugActiveSubstance
-                        {
-                            NameUa = entry.Inn,
-                        });
+                        refEntry.ActiveSubstancesJson = System.Text.Json.JsonSerializer.Serialize(
+                            new[] { new { NameUa = entry.Inn, NameLat = "", Concentration = "" } });
                     }
 
-                    // Store form in Usage temporarily if present
-                    if (!string.IsNullOrEmpty(entry.Form))
-                        drug.Usage = $"Форма випуску: {entry.Form}";
-
-                    db.Drugs.Add(drug);
-                    existingSet.Add(entry.Name); // Prevent duplicates within same batch
+                    db.DrugReferences.Add(refEntry);
+                    existingSet.Add(key); // Prevent intra-batch duplicates
                     progress.Added++;
                     progress.Processed++;
+                }
+
+                // Account for entries that produced an empty key (rare — names that normalize to nothing)
+                var dropped = batch.Count - entryKeys.Count;
+                if (dropped > 0)
+                {
+                    progress.Skipped += dropped;
+                    progress.Processed += dropped;
                 }
 
                 await db.SaveChangesAsync(ct);

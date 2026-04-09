@@ -20,9 +20,11 @@ public class AppDbContext : DbContext
         {
             e.HasIndex(d => d.Name);
             e.HasIndex(d => d.Inn);
+            e.HasIndex(d => d.NormalizedName);
             e.Property(d => d.ContraindicationKeywords).HasColumnType("text[]");
             e.Property(d => d.SideEffectKeywords).HasColumnType("text[]");
             e.Property(d => d.OverdoseKeywords).HasColumnType("text[]");
+            e.Property(d => d.Sources).HasColumnType("text[]");
         });
 
         modelBuilder.Entity<DrugSynonym>(e =>
@@ -50,6 +52,9 @@ public class AppDbContext : DbContext
         {
             e.HasIndex(r => r.NameNormalized);
             e.HasIndex(r => r.Inn);
+            e.HasIndex(r => r.Source);
+            e.HasIndex(r => new { r.Source, r.NameNormalized });
+            e.HasIndex(r => new { r.Source, r.SourceUrl });
             e.Property(r => r.ContraindicationKeywords).HasColumnType("text[]");
             e.Property(r => r.SideEffectKeywords).HasColumnType("text[]");
             e.Property(r => r.OverdoseKeywords).HasColumnType("text[]");

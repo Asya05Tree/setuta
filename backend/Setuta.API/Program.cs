@@ -87,25 +87,42 @@ drugs.MapPost("/batch", async (List<int> ids, DrugService service) =>
 })
 .WithName("GetDrugsBatch");
 
-// Scrape a specific drug and save it (auto-detects source by URL)
+// Scrape a specific drug and save it as a per-source reference (auto-detects source by URL)
 drugs.MapPost("/scrape", async (ScrapeRequest request, CompendiumScraper compendiumScraper, TabletkiScraper tabletkiScraper, AppDbContext db) =>
 {
+    string source;
+    string canonicalUrl;
     Drug? drug;
+
     if (request.Url.Contains("tabletki.ua", StringComparison.OrdinalIgnoreCase))
+    {
+        source = "tabletki";
+        canonicalUrl = request.Url;
         drug = await tabletkiScraper.ScrapeInstructionAsync(request.Url);
+    }
     else
-        drug = await compendiumScraper.ScrapeInstructionAsync(request.Url);
+    {
+        source = "compendium";
+        canonicalUrl = CompendiumCrawler.NormalizeDecUrl(request.Url);
+        drug = await compendiumScraper.ScrapeInstructionAsync(canonicalUrl);
+    }
 
     if (drug is null)
         return Results.BadRequest("Failed to scrape drug");
 
-    var existing = await db.Drugs.FirstOrDefaultAsync(d => EF.Functions.ILike(d.Name, drug.Name));
-    if (existing != null)
-        return Results.Ok(new { existing.Id, existing.Name, message = "Вже існує" });
+    var key = NameNormalizer.Normalize(drug.Name);
+    if (string.IsNullOrEmpty(key))
+        return Results.BadRequest("Не вдалося нормалізувати назву");
 
-    db.Drugs.Add(drug);
+    var existing = await db.DrugReferences.FirstOrDefaultAsync(
+        r => r.Source == source && (r.SourceUrl == canonicalUrl || r.NameNormalized == key));
+    if (existing != null)
+        return Results.Ok(new { existing.Id, existing.Name, message = $"Вже існує в {source}" });
+
+    var refEntry = DrugReference.FromScrapedDrug(drug, source, key, canonicalUrl);
+    db.DrugReferences.Add(refEntry);
     await db.SaveChangesAsync();
-    return Results.Ok(new { drug.Id, drug.Name, message = "Додано" });
+    return Results.Ok(new { refEntry.Id, refEntry.Name, source, message = "Додано" });
 })
 .WithName("ScrapeDrug");
 
@@ -255,6 +272,38 @@ drugs.MapGet("/export/{source}", async (string source, DrugFileExporter exporter
 .WithName("GetDrugsBySource")
 .WithDescription("Get all drugs from a specific source as JSON (drlz, compendium, tabletki)");
 
+// ========== Maintenance ==========
+
+// Recomputes NameNormalized for every DrugReference using the current C# normalizer,
+// and wipes the canonical Drugs cache so the next searches re-materialize cleanly.
+// Run this after changing NameNormalizer logic — much faster than re-importing.
+drugs.MapPost("/recompute-keys", async (AppDbContext db) =>
+{
+    var refs = await db.DrugReferences.ToListAsync();
+    var changed = 0;
+    foreach (var r in refs)
+    {
+        var newKey = NameNormalizer.Normalize(r.Name);
+        if (newKey != r.NameNormalized)
+        {
+            r.NameNormalized = newKey;
+            changed++;
+        }
+    }
+    await db.SaveChangesAsync();
+
+    // Wipe canonical Drugs cache that came from auto-materialization (Sources != ['manual']).
+    // Manual entries are user-authored, keep them.
+    var stale = await db.Drugs.Where(d => !d.Sources.Contains("manual")).ToListAsync();
+    var wiped = stale.Count;
+    db.Drugs.RemoveRange(stale);
+    await db.SaveChangesAsync();
+
+    return Results.Ok(new { recomputed = changed, totalRefs = refs.Count, drugsWiped = wiped });
+})
+.WithName("RecomputeNormalizedKeys")
+.WithDescription("Recompute DrugReferences.NameNormalized with the current normalizer and clear stale Drug cache");
+
 // ========== Manual Drug Input ==========
 
 drugs.MapPost("/manual", async (ManualDrugRequest request, AppDbContext db) =>
@@ -262,14 +311,21 @@ drugs.MapPost("/manual", async (ManualDrugRequest request, AppDbContext db) =>
     if (string.IsNullOrWhiteSpace(request.Name))
         return Results.BadRequest(new { error = "Назва обов'язкова" });
 
-    // Check if already exists
-    var exists = await db.Drugs.AnyAsync(d => EF.Functions.ILike(d.Name, request.Name));
+    var key = NameNormalizer.Normalize(request.Name);
+    if (string.IsNullOrEmpty(key))
+        return Results.BadRequest(new { error = "Не вдалося нормалізувати назву" });
+
+    // A manual entry is considered canonical and is written directly to the main Drug table.
+    // It is also tagged with Source="manual" so future merges respect it.
+    var exists = await db.Drugs.AnyAsync(d => d.NormalizedName == key);
     if (exists)
         return Results.Conflict(new { error = $"Лікарський засіб '{request.Name}' вже існує" });
 
     var drug = new Setuta.API.Models.Drug
     {
         Name = request.Name,
+        NormalizedName = key,
+        Sources = new List<string> { "manual" },
         Inn = request.Inn ?? "",
         InnLat = request.InnLat ?? "",
         Manufacturer = request.Manufacturer ?? "",
