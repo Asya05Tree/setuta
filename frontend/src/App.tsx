@@ -17,14 +17,21 @@ import Search from './pages/app/Search';
 
 // Finance module
 import Finance from './pages/app/Finance';
-import { Transactions, Debts, Budget, FinancialGoals, FinanceAnalytics } from './pages/app/Finance';
+import { Transactions, Wallet, Debts, Budget, FinancialGoals, FinanceAnalytics, CurrencyCalculator } from './pages/app/Finance';
 
 // Medications
 import Medications from './pages/app/Medications';
 
-// Other modules
+// Health module
 import Health from './pages/app/Health';
+import {
+  CyclePage, SleepPage, MedProfilePage, VaccinationsPage,
+  HealthMonitorPage, ActivityPage, HealthContentPage, MedicationIntakePage,
+} from './pages/app/Health';
+
+// Other modules
 import Inventory from './pages/app/Inventory';
+import { KitchenRoom, FoodStorage, RecipeBook, BathroomRoom, BalconyRoom, BedroomRoom, AppliancesRoom, ToolsRoom, HallwayRoom, RenovationRoom } from './pages/app/Inventory';
 import Kitchen from './pages/app/Kitchen';
 import Calendar from './pages/app/Calendar';
 import Tasks from './pages/app/Tasks';
@@ -39,6 +46,7 @@ import Safety from './pages/app/Safety';
 import MapPage from './pages/app/Map';
 import Partner from './pages/app/Partner';
 import Family from './pages/app/Family';
+import VehiclePage from './pages/app/Vehicle';
 
 // Error pages
 import { NotFound, ServerError, Offline } from './pages/errors';
@@ -72,6 +80,8 @@ function App() {
           {/* Finance module */}
           <Route path="/finance" element={<Finance />} />
           <Route path="/finance/transactions" element={<Transactions />} />
+          <Route path="/finance/wallet" element={<Wallet />} />
+          <Route path="/finance/currency" element={<CurrencyCalculator />} />
           <Route path="/finance/debts" element={<Debts />} />
           <Route path="/finance/budget" element={<Budget />} />
           <Route path="/finance/goals" element={<FinancialGoals />} />
@@ -80,11 +90,27 @@ function App() {
           {/* Health module */}
           <Route path="/health" element={<Health />} />
           <Route path="/health/medications" element={<Medications />} />
-          <Route path="/health/*" element={<Health />} />
+          <Route path="/health/profile" element={<MedProfilePage />} />
+          <Route path="/health/vaccinations" element={<VaccinationsPage />} />
+          <Route path="/health/sleep" element={<SleepPage />} />
+          <Route path="/health/body" element={<HealthMonitorPage />} />
+          <Route path="/health/sport" element={<ActivityPage />} />
+          <Route path="/health/cycle" element={<CyclePage />} />
+          <Route path="/health/content" element={<HealthContentPage />} />
+          <Route path="/health/intake" element={<MedicationIntakePage />} />
 
-          {/* Inventory module */}
+          {/* Inventory (Home) module */}
           <Route path="/inventory" element={<Inventory />} />
-          <Route path="/inventory/*" element={<Inventory />} />
+          <Route path="/inventory/kitchen" element={<KitchenRoom />} />
+          <Route path="/inventory/kitchen/food" element={<FoodStorage />} />
+          <Route path="/inventory/kitchen/recipes" element={<RecipeBook />} />
+          <Route path="/inventory/bathroom" element={<BathroomRoom />} />
+          <Route path="/inventory/balcony" element={<BalconyRoom />} />
+          <Route path="/inventory/bedroom" element={<BedroomRoom />} />
+          <Route path="/inventory/hallway" element={<HallwayRoom />} />
+          <Route path="/inventory/appliances" element={<AppliancesRoom />} />
+          <Route path="/inventory/tools" element={<ToolsRoom />} />
+          <Route path="/inventory/renovation" element={<RenovationRoom />} />
 
           {/* Kitchen module */}
           <Route path="/kitchen" element={<Kitchen />} />
@@ -124,6 +150,9 @@ function App() {
           {/* Safety & Map */}
           <Route path="/safety" element={<Safety />} />
           <Route path="/map" element={<MapPage />} />
+
+          {/* Vehicle */}
+          <Route path="/vehicle" element={<VehiclePage />} />
 
           {/* Shared spaces */}
           <Route path="/partner" element={<Partner />} />

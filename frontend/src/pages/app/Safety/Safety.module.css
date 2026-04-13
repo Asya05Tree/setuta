@@ -1,8 +1,9 @@
 .page {
   padding: 24px;
-  max-width: 800px;
+  max-width: 900px;
 }
 
+/* Alert banner */
 .alertBanner {
   background: linear-gradient(135deg, #1e40af 0%, #3b82f6 100%);
   border-radius: var(--radius-lg);
@@ -18,9 +19,7 @@
   margin-bottom: 12px;
 }
 
-.alertFlag {
-  font-size: 1.5rem;
-}
+.alertFlag { font-size: 1.5rem; }
 
 .alertTitle {
   font-weight: 700;
@@ -45,6 +44,7 @@
 .alertMessage {
   margin-bottom: 8px;
   font-size: 0.9375rem;
+  line-height: 1.5;
 }
 
 .alertTime {
@@ -52,37 +52,245 @@
   opacity: 0.8;
 }
 
-.cityAlert {
+.telegramLink {
+  color: rgba(255, 255, 255, 0.9);
+  text-decoration: underline;
+}
+
+.telegramLink:hover { color: white; }
+
+/* Alerts map */
+.mapSection {
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
-  padding: 20px;
-  margin-bottom: 24px;
+  overflow: hidden;
+  margin-bottom: 16px;
 }
 
-.cityHeader {
+.mapHeader {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 12px;
-  font-weight: 500;
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--color-border);
 }
 
-.changeCity {
+.mapHeader h3 {
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.mapLink {
+  font-size: 0.8125rem;
   color: var(--color-accent);
-  font-size: 0.875rem;
   font-weight: 500;
 }
 
-.cityContent {
-  background: var(--color-bg);
-  border-radius: var(--radius-md);
-  padding: 12px;
+.mapContainer {
+  position: relative;
+  width: 100%;
+  height: 400px;
 }
 
-.section {
+.mapIframe {
+  width: 100%;
+  height: 100%;
+  border: none;
+}
+
+/* Region / Country bar */
+.regionBar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+}
+
+.regionLabel {
+  font-weight: 600;
+  font-size: 0.875rem;
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+}
+
+.regionChips {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.chip {
+  padding: 6px 14px;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  font-size: 0.8125rem;
+  cursor: pointer;
+  color: var(--color-text-secondary);
+  transition: all var(--transition-fast);
+  white-space: nowrap;
+  font-family: var(--font-body);
+}
+
+.chip:hover {
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+}
+
+.chipActive {
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+  color: white;
+}
+
+.chipActive:hover { color: white; }
+
+/* Tabs */
+.tabs {
+  display: flex;
+  gap: 4px;
+  background: var(--color-surface);
+  padding: 6px;
+  border-radius: var(--radius-lg);
+  margin-bottom: 20px;
+  border: 1px solid var(--color-border);
+  overflow-x: auto;
+}
+
+.tab {
+  padding: 10px 20px;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  color: var(--color-text-secondary);
+  border-radius: var(--radius-md);
+  white-space: nowrap;
+  transition: all var(--transition-fast);
+  cursor: pointer;
+  border: none;
+  background: none;
+  font-family: var(--font-body);
+}
+
+.tab:hover {
+  color: var(--color-text);
+  background: var(--color-bg);
+}
+
+.tabActive {
+  background: var(--color-accent);
+  color: white;
+}
+
+.tabActive:hover {
+  background: var(--color-accent);
+  color: white;
+}
+
+/* Message feed */
+.feed {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
   margin-bottom: 24px;
 }
+
+.messageCard {
+  display: block;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: 16px;
+  transition: border-color var(--transition-fast);
+  text-decoration: none;
+  color: var(--color-text);
+}
+
+.messageCard:hover { border-color: var(--color-accent); }
+
+.messageHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.messageChannel {
+  font-weight: 600;
+  font-size: 0.875rem;
+  color: var(--color-accent);
+}
+
+.messageTime {
+  font-size: 0.75rem;
+  color: var(--color-text-secondary);
+}
+
+.messageText {
+  font-size: 0.9375rem;
+  line-height: 1.6;
+  color: var(--color-text);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.messageFooter {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--color-border);
+}
+
+.messageRegion {
+  font-size: 0.75rem;
+  padding: 2px 10px;
+  background: var(--color-bg);
+  border-radius: var(--radius-full);
+  color: var(--color-text-secondary);
+  font-weight: 500;
+}
+
+.messageTg {
+  font-size: 0.75rem;
+  color: var(--color-text-secondary);
+}
+
+/* Empty / Error state */
+.emptyState {
+  text-align: center;
+  padding: 48px 24px;
+  color: var(--color-text-secondary);
+}
+
+.emptyIcon {
+  font-size: 3rem;
+  margin-bottom: 16px;
+}
+
+.emptyTitle {
+  font-size: 1.125rem;
+  font-weight: 600;
+  color: var(--color-text);
+  margin-bottom: 8px;
+}
+
+.emptyText {
+  max-width: 400px;
+  margin: 0 auto;
+  line-height: 1.5;
+}
+
+.errorDetail {
+  font-size: 0.75rem;
+  color: var(--color-danger);
+  font-family: var(--font-code);
+}
+
+/* Sections */
+.section { margin-bottom: 24px; }
 
 .sectionTitle {
   font-size: 1.125rem;
@@ -90,16 +298,11 @@
   margin-bottom: 16px;
 }
 
+/* Emergency services */
 .servicesGrid {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: 12px;
-}
-
-@media (max-width: 600px) {
-  .servicesGrid {
-    grid-template-columns: repeat(2, 1fr);
-  }
 }
 
 .serviceCard {
@@ -112,6 +315,7 @@
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
   transition: all var(--transition-fast);
+  text-decoration: none;
 }
 
 .serviceCard:hover {
@@ -119,9 +323,7 @@
   background: rgba(232, 85, 85, 0.05);
 }
 
-.serviceIcon {
-  font-size: 2rem;
-}
+.serviceIcon { font-size: 2rem; }
 
 .serviceName {
   font-size: 0.875rem;
@@ -136,68 +338,7 @@
   color: var(--color-danger);
 }
 
-.contactsList {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.contactItem {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  padding: 16px;
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-}
-
-.contactAvatar {
-  width: 48px;
-  height: 48px;
-  background: var(--color-accent);
-  border-radius: var(--radius-full);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-weight: 600;
-  color: white;
-  font-size: 1.25rem;
-}
-
-.contactInfo {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.contactName {
-  font-weight: 600;
-}
-
-.contactPhone {
-  font-size: 0.875rem;
-  color: var(--color-text-secondary);
-}
-
-.callBtn {
-  width: 48px;
-  height: 48px;
-  background: var(--color-success);
-  border-radius: var(--radius-full);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: white;
-  transition: opacity var(--transition-fast);
-}
-
-.callBtn:hover {
-  opacity: 0.9;
-}
-
-.callBtn svg {
-  width: 24px;
-  height: 24px;
+@media (max-width: 600px) {
+  .servicesGrid { grid-template-columns: repeat(2, 1fr); }
+  .mapContainer { height: 300px; }
 }

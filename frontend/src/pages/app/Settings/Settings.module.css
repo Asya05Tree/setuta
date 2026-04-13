@@ -81,6 +81,7 @@
 
 .colorPicker {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
 }
 
@@ -275,4 +276,145 @@
 .linkBtn:disabled {
   opacity: 0.5;
   cursor: not-allowed;
+}
+
+/* Emergency contacts */
+.sectionHeaderRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 20px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.sectionHeaderRow .sectionTitle {
+  margin-bottom: 0;
+  padding-bottom: 0;
+  border-bottom: none;
+}
+
+.contactForm {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+
+.contactInput {
+  flex: 1;
+  min-width: 120px;
+  padding: 10px 14px;
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  font-size: 0.875rem;
+  color: var(--color-text);
+  font-family: var(--font-body);
+}
+
+.contactInput:focus {
+  outline: none;
+  border-color: var(--color-accent);
+}
+
+.contactSaveBtn {
+  padding: 10px 20px;
+  background: var(--color-accent);
+  color: white;
+  border: none;
+  border-radius: var(--radius-md);
+  font-weight: 500;
+  cursor: pointer;
+  font-size: 0.875rem;
+  font-family: var(--font-body);
+}
+
+.contactSaveBtn:hover { opacity: 0.9; }
+
+.contactRow {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.contactRow:last-child { border-bottom: none; }
+
+.contactAvatar {
+  width: 40px;
+  height: 40px;
+  background: var(--color-accent);
+  border-radius: var(--radius-full);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 600;
+  color: white;
+  font-size: 1rem;
+  flex-shrink: 0;
+}
+
+.contactCallBtn {
+  width: 36px;
+  height: 36px;
+  background: var(--color-success);
+  border-radius: var(--radius-full);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  flex-shrink: 0;
+  transition: opacity var(--transition-fast);
+}
+
+.contactCallBtn:hover { opacity: 0.85; }
+
+.contactDeleteBtn {
+  background: none;
+  border: none;
+  color: var(--color-danger);
+  font-size: 1.25rem;
+  cursor: pointer;
+  padding: 4px 8px;
+  border-radius: var(--radius-sm);
+  line-height: 1;
+}
+
+.contactDeleteBtn:hover { background: rgba(232, 85, 85, 0.1); }
+
+/* Shared spaces */
+.sharedSpaceCard {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px;
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+  margin-bottom: 12px;
+}
+
+.sharedSpaceCard:last-child {
+  margin-bottom: 0;
+}
+
+.sharedSpaceCard:hover {
+  border-color: var(--color-accent);
+}
+
+.sharedSpaceIcon {
+  font-size: 2rem;
+  flex-shrink: 0;
+}
+
+.sharedSpaceArrow {
+  width: 20px;
+  height: 20px;
+  color: var(--color-text-secondary);
+  flex-shrink: 0;
+  margin-left: auto;
 }

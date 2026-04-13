@@ -1,1 +1,11 @@
 export { default } from './Inventory';
+export { default as KitchenRoom } from './KitchenRoom';
+export { default as FoodStorage } from './FoodStorage';
+export { default as RecipeBook } from './RecipeBook';
+export { default as BathroomRoom } from './BathroomRoom';
+export { default as BalconyRoom } from './BalconyRoom';
+export { default as BedroomRoom } from './BedroomRoom';
+export { default as AppliancesRoom } from './AppliancesRoom';
+export { default as ToolsRoom } from './ToolsRoom';
+export { default as HallwayRoom } from './HallwayRoom';
+export { default as RenovationRoom } from './RenovationRoom';

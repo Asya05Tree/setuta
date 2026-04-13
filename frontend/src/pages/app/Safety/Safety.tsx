@@ -1,5 +1,21 @@
+import { useState, useEffect, useCallback } from 'react';
 import Header from '../../../components/Header';
+import { useSafetyStore } from '../../../store/safetyStore';
+import type { ChannelMessage, SafetyCategory } from '../../../types/safety';
 import styles from './Safety.module.css';
+
+const API_BASE = 'http://localhost:5253/api';
+
+const CATEGORIES: { key: SafetyCategory; label: string }[] = [
+  { key: 'alert', label: 'Тривога' },
+  { key: 'news', label: 'Новини' },
+  { key: 'energy', label: 'Енергетика' },
+];
+
+const COUNTRY_LABELS: Record<string, string> = {
+  UA: 'Україна',
+  FR: 'Франція',
+};
 
 const emergencyServices = [
   { name: 'Поліція', number: '102', icon: '👮' },
@@ -8,38 +24,230 @@ const emergencyServices = [
   { name: 'Газова служба', number: '104', icon: '⚡' },
 ];
 
+function formatTime(dateStr: string) {
+  const d = new Date(dateStr);
+  const now = new Date();
+  const diffMs = now.getTime() - d.getTime();
+  const diffMin = Math.floor(diffMs / 60000);
+  if (diffMin < 1) return 'щойно';
+  if (diffMin < 60) return `${diffMin} хв тому`;
+  const diffH = Math.floor(diffMin / 60);
+  if (diffH < 24) return `${diffH} год тому`;
+  return d.toLocaleDateString('uk-UA', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+}
+
+function getTelegramLink(username: string, messageId: number) {
+  return `https://t.me/${username}/${messageId}`;
+}
+
 export default function Safety() {
+  const {
+    selectedCountry, selectedRegion, selectedCategory,
+    setCountry, setRegion, setCategory,
+  } = useSafetyStore();
+
+  const [messages, setMessages] = useState<ChannelMessage[]>([]);
+  const [regions, setRegions] = useState<string[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  const loadMessages = useCallback(async () => {
+    try {
+      const params = new URLSearchParams();
+      params.set('category', selectedCategory);
+      params.set('country', selectedCountry);
+      params.set('limit', '50');
+      if (selectedRegion && selectedRegion !== 'Все') {
+        params.set('region', selectedRegion);
+      }
+
+      const res = await fetch(`${API_BASE}/safety/messages?${params}`);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      setMessages(data);
+      setError('');
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Помилка завантаження');
+    } finally {
+      setLoading(false);
+    }
+  }, [selectedRegion, selectedCategory, selectedCountry]);
+
+  const loadRegions = useCallback(async () => {
+    try {
+      const res = await fetch(`${API_BASE}/safety/regions?country=${selectedCountry}`);
+      if (!res.ok) return;
+      const data = await res.json();
+      setRegions(data);
+    } catch {
+      // offline
+    }
+  }, [selectedCountry]);
+
+  useEffect(() => {
+    setLoading(true);
+    loadMessages();
+    const interval = setInterval(loadMessages, 30000);
+    return () => clearInterval(interval);
+  }, [loadMessages]);
+
+  useEffect(() => {
+    loadRegions();
+  }, [loadRegions]);
+
+  const latestAlert = messages[0];
+  const quickRegions = ['Все', ...regions.filter(r => r !== 'Все')];
+
   return (
     <>
       <Header title="Безпека та тривоги" />
       <div className={styles.page}>
+        {/* Alert Banner */}
         <div className={styles.alertBanner}>
           <div className={styles.alertHeader}>
             <span className={styles.alertFlag}>🇺🇦</span>
-            <span className={styles.alertTitle}>UKRAINE</span>
-            <span className={styles.alertStatus}>Без тривоги</span>
+            <span className={styles.alertTitle}>БЕЗПЕКА</span>
+            <span className={styles.alertStatus}>
+              {latestAlert ? formatTime(latestAlert.date) : 'Немає даних'}
+            </span>
           </div>
-          <div className={styles.alertContent}>
-            <p className={styles.alertMessage}>
-              Останнє повідомлення: Відбій тривоги у Київській області
-            </p>
-            <span className={styles.alertTime}>12:45 • @air_alert_ua</span>
+          {latestAlert && (
+            <div className={styles.alertContent}>
+              <p className={styles.alertMessage}>{latestAlert.text.slice(0, 200)}</p>
+              <span className={styles.alertTime}>
+                {latestAlert.channel.title}
+                {latestAlert.channel.username && (
+                  <> &middot;{' '}
+                    <a
+                      href={getTelegramLink(latestAlert.channel.username, latestAlert.telegramMessageId)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className={styles.telegramLink}
+                    >
+                      @{latestAlert.channel.username}
+                    </a>
+                  </>
+                )}
+              </span>
+            </div>
+          )}
+        </div>
+
+        {/* Alerts map */}
+        {selectedCountry === 'UA' && selectedCategory === 'alert' && (
+          <div className={styles.mapSection}>
+            <div className={styles.mapHeader}>
+              <h3>Мапа тривог</h3>
+              <a href="https://alerts.in.ua" target="_blank" rel="noopener noreferrer" className={styles.mapLink}>
+                alerts.in.ua
+              </a>
+            </div>
+            <div className={styles.mapContainer}>
+              <iframe
+                src="https://alerts.in.ua/lite"
+                title="Мапа повітряних тривог України"
+                className={styles.mapIframe}
+              />
+            </div>
+          </div>
+        )}
+
+        {/* Country selector */}
+        <div className={styles.regionBar}>
+          <span className={styles.regionLabel}>Країна:</span>
+          <div className={styles.regionChips}>
+            {Object.entries(COUNTRY_LABELS).map(([code, label]) => (
+              <button
+                key={code}
+                className={`${styles.chip} ${selectedCountry === code ? styles.chipActive : ''}`}
+                onClick={() => setCountry(code)}
+              >
+                {label}
+              </button>
+            ))}
           </div>
         </div>
 
-        <div className={styles.cityAlert}>
-          <div className={styles.cityHeader}>
-            <span>Місто: Київ</span>
-            <button className={styles.changeCity}>Змінити</button>
+        {/* Region selector */}
+        {quickRegions.length > 1 && (
+          <div className={styles.regionBar}>
+            <span className={styles.regionLabel}>Регіон:</span>
+            <div className={styles.regionChips}>
+              {quickRegions.map(r => (
+                <button
+                  key={r}
+                  className={`${styles.chip} ${selectedRegion === r ? styles.chipActive : ''}`}
+                  onClick={() => setRegion(r)}
+                >
+                  {r}
+                </button>
+              ))}
+            </div>
           </div>
-          <div className={styles.cityContent}>
-            <p className={styles.alertMessage}>
-              Останнє повідомлення для Києва: Загроза БпЛА минула
-            </p>
-            <span className={styles.alertTime}>12:30 • @kyiv_alert</span>
-          </div>
+        )}
+
+        {/* Category tabs */}
+        <div className={styles.tabs}>
+          {CATEGORIES.map(cat => (
+            <button
+              key={cat.key}
+              className={`${styles.tab} ${selectedCategory === cat.key ? styles.tabActive : ''}`}
+              onClick={() => setCategory(cat.key)}
+            >
+              {cat.label}
+            </button>
+          ))}
         </div>
 
+        {/* Messages feed */}
+        <div className={styles.feed}>
+          {loading ? (
+            <div className={styles.emptyState}>
+              <div className={styles.emptyTitle}>Завантаження...</div>
+            </div>
+          ) : error ? (
+            <div className={styles.emptyState}>
+              <div className={styles.emptyIcon}>⚠️</div>
+              <div className={styles.emptyTitle}>Не вдалося завантажити</div>
+              <div className={styles.emptyText}>
+                Переконайтесь, що бекенд запущено (dotnet run).
+                <br />
+                <span className={styles.errorDetail}>{error}</span>
+              </div>
+            </div>
+          ) : messages.length === 0 ? (
+            <div className={styles.emptyState}>
+              <div className={styles.emptyIcon}>📡</div>
+              <div className={styles.emptyTitle}>Немає повідомлень</div>
+              <div className={styles.emptyText}>
+                Сервер ще не зібрав повідомлень для цього фільтру.
+                Повідомлення з&apos;являться автоматично.
+              </div>
+            </div>
+          ) : (
+            messages.map(msg => (
+              <a
+                key={msg.id}
+                href={getTelegramLink(msg.channel.username, msg.telegramMessageId)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={styles.messageCard}
+              >
+                <div className={styles.messageHeader}>
+                  <span className={styles.messageChannel}>{msg.channel.title}</span>
+                  <span className={styles.messageTime}>{formatTime(msg.date)}</span>
+                </div>
+                <p className={styles.messageText}>{msg.text}</p>
+                <div className={styles.messageFooter}>
+                  <span className={styles.messageRegion}>{msg.channel.region}</span>
+                  <span className={styles.messageTg}>@{msg.channel.username}</span>
+                </div>
+              </a>
+            ))
+          )}
+        </div>
+
+        {/* Emergency services */}
         <div className={styles.section}>
           <h2 className={styles.sectionTitle}>Екстрені служби</h2>
           <div className={styles.servicesGrid}>
@@ -50,36 +258,6 @@ export default function Safety() {
                 <span className={styles.serviceNumber}>{service.number}</span>
               </a>
             ))}
-          </div>
-        </div>
-
-        <div className={styles.section}>
-          <h2 className={styles.sectionTitle}>Мої екстрені контакти</h2>
-          <div className={styles.contactsList}>
-            <div className={styles.contactItem}>
-              <div className={styles.contactAvatar}>М</div>
-              <div className={styles.contactInfo}>
-                <span className={styles.contactName}>Мама</span>
-                <span className={styles.contactPhone}>+380 67 123 4567</span>
-              </div>
-              <a href="tel:+380671234567" className={styles.callBtn}>
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>
-                </svg>
-              </a>
-            </div>
-            <div className={styles.contactItem}>
-              <div className={styles.contactAvatar}>Т</div>
-              <div className={styles.contactInfo}>
-                <span className={styles.contactName}>Тато</span>
-                <span className={styles.contactPhone}>+380 50 234 5678</span>
-              </div>
-              <a href="tel:+380502345678" className={styles.callBtn}>
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>
-                </svg>
-              </a>
-            </div>
           </div>
         </div>
       </div>

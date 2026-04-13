@@ -13,6 +13,8 @@ public class AppDbContext : DbContext
     public DbSet<DrugInteraction> DrugInteractions => Set<DrugInteraction>();
     public DbSet<RecommendedKitItem> RecommendedKitItems => Set<RecommendedKitItem>();
     public DbSet<DrugReference> DrugReferences => Set<DrugReference>();
+    public DbSet<MonitoredChannel> MonitoredChannels => Set<MonitoredChannel>();
+    public DbSet<ChannelMessage> ChannelMessages => Set<ChannelMessage>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -46,6 +48,20 @@ public class AppDbContext : DbContext
         modelBuilder.Entity<RecommendedKitItem>(e =>
         {
             e.Property(r => r.Keywords).HasColumnType("text[]");
+        });
+
+        modelBuilder.Entity<MonitoredChannel>(e =>
+        {
+            e.HasIndex(c => c.TelegramChatId);
+            e.HasIndex(c => c.Username);
+            e.HasIndex(c => new { c.Region, c.Category });
+        });
+
+        modelBuilder.Entity<ChannelMessage>(e =>
+        {
+            e.HasOne(m => m.Channel).WithMany(c => c.Messages).HasForeignKey(m => m.ChannelId).OnDelete(DeleteBehavior.Cascade);
+            e.HasIndex(m => m.Date);
+            e.HasIndex(m => new { m.ChannelId, m.TelegramMessageId }).IsUnique();
         });
 
         modelBuilder.Entity<DrugReference>(e =>

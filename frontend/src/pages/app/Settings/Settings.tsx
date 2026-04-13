@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useNavigate } from 'react-router-dom';
 import Header from '../../../components/Header';
-import { useSettingsStore } from '../../../store/settingsStore';
+import { useSettingsStore, lightAccentColors, darkAccentColors } from '../../../store/settingsStore';
+import { useSafetyStore } from '../../../store/safetyStore';
 import { API_BASE } from '../../../services/medicationsApi';
 import styles from './Settings.module.css';
 
@@ -11,20 +13,24 @@ const drugSources = [
   { key: 'drlz', labelKey: 'settings.sourceDrlz', descKey: 'settings.sourceDrlzDesc' },
 ] as const;
 
-const accentColors = [
-  '#7C5CFF', '#3B82F6', '#10B981', '#F59E0B', '#EF4444', '#EC4899',
-  '#8B5CF6', '#06B6D4', '#F97316', '#14B8A6',
-];
-
 export default function Settings() {
   const { t } = useTranslation();
-  const { theme, accentColor, language, setTheme, setAccentColor, setLanguage } = useSettingsStore();
+  const {
+    theme, accentColor, language, hasPets, hasRenovation, hasVehicle,
+    setTheme, setAccentColor, setLanguage, setHasPets, setHasRenovation, setHasVehicle,
+  } = useSettingsStore();
+  const {
+    emergencyContacts, addEmergencyContact, removeEmergencyContact,
+  } = useSafetyStore();
+  const [showAddContact, setShowAddContact] = useState(false);
+  const [newContact, setNewContact] = useState({ name: '', phone: '' });
   const [sourceCounts, setSourceCounts] = useState<Record<string, number | null>>({
     compendium: null,
     tabletki: null,
     drlz: null,
   });
   const [busySource, setBusySource] = useState<string | null>(null);
+  const navigate = useNavigate();
 
   useEffect(() => {
     let cancelled = false;
@@ -112,7 +118,7 @@ export default function Settings() {
                 <span className={styles.settingDescription}>{t('settings.accentColorDesc')}</span>
               </div>
               <div className={styles.colorPicker}>
-                {accentColors.map((color) => (
+                {(theme === 'dark' ? darkAccentColors : lightAccentColors).map((color) => (
                   <div
                     key={color}
                     className={`${styles.colorOption} ${accentColor === color ? styles.active : ''}`}
@@ -205,6 +211,39 @@ export default function Settings() {
                 <span className={styles.toggleSlider}></span>
               </label>
             </div>
+
+            <div className={styles.setting}>
+              <div className={styles.settingInfo}>
+                <span className={styles.settingLabel}>Наявність домашніх тварин</span>
+                <span className={styles.settingDescription}>Увімкніть, якщо у вас є домашні тварини</span>
+              </div>
+              <label className={styles.toggle}>
+                <input type="checkbox" checked={hasPets} onChange={(e) => setHasPets(e.target.checked)} />
+                <span className={styles.toggleSlider}></span>
+              </label>
+            </div>
+
+            <div className={styles.setting}>
+              <div className={styles.settingInfo}>
+                <span className={styles.settingLabel}>Наявність ремонту</span>
+                <span className={styles.settingDescription}>Увімкніть, якщо у вас йде ремонт</span>
+              </div>
+              <label className={styles.toggle}>
+                <input type="checkbox" checked={hasRenovation} onChange={(e) => setHasRenovation(e.target.checked)} />
+                <span className={styles.toggleSlider}></span>
+              </label>
+            </div>
+
+            <div className={styles.setting}>
+              <div className={styles.settingInfo}>
+                <span className={styles.settingLabel}>Транспортний засіб</span>
+                <span className={styles.settingDescription}>Увімкніть для управління транспортними засобами</span>
+              </div>
+              <label className={styles.toggle}>
+                <input type="checkbox" checked={hasVehicle} onChange={(e) => setHasVehicle(e.target.checked)} />
+                <span className={styles.toggleSlider}></span>
+              </label>
+            </div>
           </section>
 
           <section className={styles.section}>
@@ -254,6 +293,114 @@ export default function Settings() {
                 </div>
               );
             })}
+          </section>
+
+          <section className={styles.section}>
+            <div className={styles.sectionHeaderRow}>
+              <h2 className={styles.sectionTitle}>{t('settings.emergencyContacts', 'Екстрені контакти')}</h2>
+              <button
+                type="button"
+                className={styles.linkBtn}
+                onClick={() => setShowAddContact(!showAddContact)}
+              >
+                + Додати
+              </button>
+            </div>
+            <p className={styles.sectionHint}>
+              Контакти для екстреного зв&apos;язку (відображаються в розділі Безпека)
+            </p>
+
+            {showAddContact && (
+              <div className={styles.contactForm}>
+                <input
+                  className={styles.contactInput}
+                  placeholder="Ім'я"
+                  value={newContact.name}
+                  onChange={e => setNewContact({ ...newContact, name: e.target.value })}
+                />
+                <input
+                  className={styles.contactInput}
+                  placeholder="Телефон"
+                  value={newContact.phone}
+                  onChange={e => setNewContact({ ...newContact, phone: e.target.value })}
+                />
+                <button
+                  type="button"
+                  className={styles.contactSaveBtn}
+                  onClick={() => {
+                    if (newContact.name.trim() && newContact.phone.trim()) {
+                      addEmergencyContact({ id: Date.now().toString(), ...newContact });
+                      setNewContact({ name: '', phone: '' });
+                      setShowAddContact(false);
+                    }
+                  }}
+                >
+                  Зберегти
+                </button>
+              </div>
+            )}
+
+            {emergencyContacts.length === 0 ? (
+              <p className={styles.sectionHint}>Немає контактів</p>
+            ) : (
+              emergencyContacts.map(contact => (
+                <div key={contact.id} className={styles.contactRow}>
+                  <div className={styles.contactAvatar}>{contact.name[0]}</div>
+                  <div className={styles.settingInfo}>
+                    <span className={styles.settingLabel}>{contact.name}</span>
+                    <span className={styles.settingDescription}>{contact.phone}</span>
+                  </div>
+                  <a href={`tel:${contact.phone.replace(/\s/g, '')}`} className={styles.contactCallBtn}>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" width="18" height="18">
+                      <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>
+                    </svg>
+                  </a>
+                  <button
+                    type="button"
+                    className={styles.contactDeleteBtn}
+                    onClick={() => removeEmergencyContact(contact.id)}
+                  >
+                    &times;
+                  </button>
+                </div>
+              ))
+            )}
+          </section>
+
+          <section className={styles.section}>
+            <h2 className={styles.sectionTitle}>Спільні простори</h2>
+
+            <div
+              className={styles.sharedSpaceCard}
+              onClick={() => navigate('/partner')}
+            >
+              <div className={styles.sharedSpaceIcon}>💑</div>
+              <div className={styles.settingInfo}>
+                <span className={styles.settingLabel}>Партнер</span>
+                <span className={styles.settingDescription}>
+                  Спільний календар, кухня, дім та гаманець з партнером
+                </span>
+              </div>
+              <svg className={styles.sharedSpaceArrow} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="m9 18 6-6-6-6"/>
+              </svg>
+            </div>
+
+            <div
+              className={styles.sharedSpaceCard}
+              onClick={() => navigate('/family')}
+            >
+              <div className={styles.sharedSpaceIcon}>👨‍👩‍👧‍👦</div>
+              <div className={styles.settingInfo}>
+                <span className={styles.settingLabel}>Сім'я</span>
+                <span className={styles.settingDescription}>
+                  Сімейний простір для спільного управління домом та бюджетом
+                </span>
+              </div>
+              <svg className={styles.sharedSpaceArrow} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="m9 18 6-6-6-6"/>
+              </svg>
+            </div>
           </section>
 
           <section className={styles.section}>

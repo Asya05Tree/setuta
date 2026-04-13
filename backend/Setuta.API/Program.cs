@@ -20,6 +20,7 @@ builder.Services.AddSingleton<DrugImportService>();
 builder.Services.AddScoped<LinkImportService>();
 builder.Services.AddScoped<DrugFileExporter>();
 builder.Services.AddHostedService<DailyEnrichmentService>();
+builder.Services.AddHostedService<TelegramMonitorService>();
 
 // CORS for frontend
 builder.Services.AddCors(options =>
@@ -46,6 +47,19 @@ using (var scope = app.Services.CreateScope())
 
     var seeder = scope.ServiceProvider.GetRequiredService<DrugSeeder>();
     await seeder.SeedAsync();
+
+    // Auto-init: if DrugReferences is empty, import from DRLZ + Compendium (not tabletki)
+    // and materialize into Drugs table. Runs in background so the app starts immediately.
+    var hasReferences = await db.DrugReferences.AnyAsync();
+    if (!hasReferences)
+    {
+        var logger = scope.ServiceProvider.GetRequiredService<ILogger<Program>>();
+        logger.LogInformation("DrugReferences is empty — starting auto-init import (DRLZ + Compendium)...");
+
+        var importService = app.Services.GetRequiredService<DrugImportService>();
+        var importId = importService.StartAutoInitImport();
+        logger.LogInformation("Auto-init import started with ID: {ImportId}", importId);
+    }
 }
 
 if (app.Environment.IsDevelopment())
@@ -201,6 +215,26 @@ import.MapPost("/cancel", (DrugImportService importService, string? id) =>
 })
 .WithName("CancelImport");
 
+// Auto-init: import DRLZ + Compendium only (no tabletki) and materialize
+import.MapPost("/auto-init", (DrugImportService importService) =>
+{
+    var importId = importService.StartAutoInitImport();
+    if (importId == "already-running")
+        return Results.Conflict(new { error = "Імпорт вже виконується" });
+    return Results.Ok(new { importId, message = "Авто-ініціалізація запущена (DRLZ + Compendium)" });
+})
+.WithName("StartAutoInit")
+.WithDescription("Import from DRLZ + Compendium (no Tabletki) and bulk-materialize into Drugs");
+
+// Bulk materialize: copy all DrugReferences → Drugs
+import.MapPost("/materialize", async (DrugService drugService) =>
+{
+    var created = await drugService.BulkMaterializeAsync();
+    return Results.Ok(new { message = $"Матеріалізовано {created} нових ліків", created });
+})
+.WithName("BulkMaterialize")
+.WithDescription("Bulk-copy DrugReferences into canonical Drugs table");
+
 // ========== Link Import Endpoints ==========
 
 // Import drugs from specific URLs (like those in links.txt)
@@ -348,6 +382,140 @@ drugs.MapPost("/manual", async (ManualDrugRequest request, AppDbContext db) =>
 .WithName("AddDrugManually")
 .WithDescription("Manually add a drug with full instruction data");
 
+// ========== Safety / Telegram Monitor Endpoints ==========
+
+var safety = app.MapGroup("/api/safety").WithTags("Safety");
+
+// List all monitored channels
+safety.MapGet("/channels", async (AppDbContext db) =>
+{
+    var channels = await db.MonitoredChannels
+        .Select(c => new
+        {
+            c.Id, c.Username, c.Title, c.Region, c.Category,
+            c.Country, c.IsActive,
+            LastMessage = c.Messages
+                .OrderByDescending(m => m.Date)
+                .Select(m => new { m.Text, m.Date, m.TelegramMessageId })
+                .FirstOrDefault(),
+        })
+        .OrderBy(c => c.Country).ThenBy(c => c.Region).ThenBy(c => c.Category)
+        .ToListAsync();
+    return Results.Ok(channels);
+})
+.WithName("GetMonitoredChannels");
+
+// Add a channel to monitor
+safety.MapPost("/channels", async (AddChannelRequest req, AppDbContext db) =>
+{
+    var existing = await db.MonitoredChannels
+        .AnyAsync(c => c.Username.ToLower() == req.Username.ToLower());
+    if (existing)
+        return Results.Conflict(new { error = "Канал вже додано" });
+
+    var channel = new MonitoredChannel
+    {
+        Username = req.Username.TrimStart('@'),
+        Title = req.Title ?? req.Username,
+        Region = req.Region ?? "",
+        Category = req.Category ?? "news",
+        Country = req.Country ?? "UA",
+        IsActive = true,
+    };
+    db.MonitoredChannels.Add(channel);
+    await db.SaveChangesAsync();
+    return Results.Ok(new { channel.Id, channel.Username, message = "Канал додано" });
+})
+.WithName("AddMonitoredChannel");
+
+// Update channel config (region, category, active)
+safety.MapPut("/channels/{id:int}", async (int id, UpdateChannelRequest req, AppDbContext db) =>
+{
+    var channel = await db.MonitoredChannels.FindAsync(id);
+    if (channel == null) return Results.NotFound();
+
+    if (req.Region != null) channel.Region = req.Region;
+    if (req.Category != null) channel.Category = req.Category;
+    if (req.Title != null) channel.Title = req.Title;
+    if (req.Country != null) channel.Country = req.Country;
+    if (req.IsActive.HasValue) channel.IsActive = req.IsActive.Value;
+
+    await db.SaveChangesAsync();
+    return Results.Ok(new { channel.Id, message = "Оновлено" });
+})
+.WithName("UpdateMonitoredChannel");
+
+// Delete a channel
+safety.MapDelete("/channels/{id:int}", async (int id, AppDbContext db) =>
+{
+    var channel = await db.MonitoredChannels.FindAsync(id);
+    if (channel == null) return Results.NotFound();
+    db.MonitoredChannels.Remove(channel);
+    await db.SaveChangesAsync();
+    return Results.Ok(new { message = "Видалено" });
+})
+.WithName("DeleteMonitoredChannel");
+
+// Get messages with filters
+safety.MapGet("/messages", async (string? region, string? category, string? country, int? limit, AppDbContext db) =>
+{
+    var query = db.ChannelMessages
+        .Include(m => m.Channel)
+        .Where(m => m.Channel.IsActive)
+        .AsQueryable();
+
+    if (!string.IsNullOrEmpty(country))
+        query = query.Where(m => m.Channel.Country == country);
+
+    if (!string.IsNullOrEmpty(region) && region != "Україна" && region != "Все")
+        query = query.Where(m => m.Channel.Region == region || m.Channel.Region == "Україна");
+
+    if (!string.IsNullOrEmpty(category))
+        query = query.Where(m => m.Channel.Category == category);
+
+    var messages = await query
+        .OrderByDescending(m => m.Date)
+        .Take(limit ?? 50)
+        .Select(m => new
+        {
+            m.Id, m.Text, m.Date, m.TelegramMessageId,
+            Channel = new { m.Channel.Id, m.Channel.Username, m.Channel.Title, m.Channel.Region, m.Channel.Category, m.Channel.Country },
+        })
+        .ToListAsync();
+
+    return Results.Ok(messages);
+})
+.WithName("GetSafetyMessages");
+
+// Get available regions (from existing channels)
+safety.MapGet("/regions", async (string? country, AppDbContext db) =>
+{
+    var query = db.MonitoredChannels.Where(c => c.Region != "");
+    if (!string.IsNullOrEmpty(country))
+        query = query.Where(c => c.Country == country);
+
+    var regions = await query
+        .Select(c => c.Region)
+        .Distinct()
+        .OrderBy(r => r)
+        .ToListAsync();
+    return Results.Ok(regions);
+})
+.WithName("GetSafetyRegions");
+
+// Get available countries
+safety.MapGet("/countries", async (AppDbContext db) =>
+{
+    var countries = await db.MonitoredChannels
+        .Where(c => c.Country != "")
+        .Select(c => c.Country)
+        .Distinct()
+        .OrderBy(c => c)
+        .ToListAsync();
+    return Results.Ok(countries);
+})
+.WithName("GetSafetyCountries");
+
 app.Run();
 
 record ScrapeRequest(string Url);
@@ -366,3 +534,6 @@ record ManualDrugRequest(
     string? Overdose = null,
     string? Storage = null,
     string? Dispensing = null);
+
+record AddChannelRequest(string Username, string? Title = null, string? Region = null, string? Category = null, string? Country = null);
+record UpdateChannelRequest(string? Region = null, string? Category = null, string? Title = null, string? Country = null, bool? IsActive = null);

@@ -41,7 +41,27 @@
       "Bash(PGPASSWORD=postgres psql:*)",
       "Bash(PGPASSWORD=Nasya0103052005 psql:*)",
       "Bash(PGPASSWORD=Nasya0103052005 PGCLIENTENCODING=UTF8 psql:*)",
-      "Bash(tasklist //FI \"IMAGENAME eq Setuta.API.exe\")"
+      "Bash(tasklist //FI \"IMAGENAME eq Setuta.API.exe\")",
+      "Bash(pg_isready)",
+      "Bash(dpkg -l)",
+      "Bash(service --status-all)",
+      "Bash(docker exec:*)",
+      "Bash(dotnet run:*)",
+      "Bash(python3 -m json.tool)",
+      "Bash(python3 -c ':*)",
+      "Bash(pkill -f \"dotnet run\")",
+      "Bash(pkill -f \"Setuta.API\")",
+      "Bash(npx vite:*)",
+      "Bash(wc -l /workspaces/setuta/frontend/src/pages/app/*/\\\\*.tsx /workspaces/setuta/frontend/src/store/\\\\*.ts)",
+      "Bash(node:*)",
+      "Bash(ls -la /workspaces/setuta/backend/Setuta.API/Data/Migrations/*Telegram*)",
+      "WebFetch(domain:t.me)",
+      "WebFetch(domain:alerts.in.ua)",
+      "Bash(lsof -ti:5253)",
+      "Bash(xargs kill:*)",
+      "Bash(python3 -c \" import json, sys data = json.load\\(sys.stdin\\) for m in data: ch = m['channel'] print\\(f\\\\\"[{m['date'][:16]}] {ch['title']}: {m['text'][:80]}\\\\\"\\) print\\(f'\\\\nTotal: {len\\(data\\)} messages'\\) \")",
+      "Bash(python3 -c \" import json, sys data = json.load\\(sys.stdin\\) print\\(f'Messages count: {len\\(data\\)}'\\) if data: print\\(f'First message channel: {data[0][\\\\\"channel\\\\\"][\\\\\"title\\\\\"]}'\\) print\\(f'Has country field: {\\\\\"country\\\\\" in data[0][\\\\\"channel\\\\\"]}'\\) \")",
+      "Bash(python3 -c \"import json,sys; d=json.load\\(sys.stdin\\); print\\(f'{len\\(d\\)} msgs, first: {d[0][\\\\\"channel\\\\\"][\\\\\"title\\\\\"]}' if d else 'empty'\\)\")"
     ]
   }
 }

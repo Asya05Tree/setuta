@@ -23,6 +23,40 @@ namespace Setuta.API.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("Setuta.API.Models.ChannelMessage", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("ChannelId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("Date")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("ReceivedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("TelegramMessageId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Date");
+
+                    b.HasIndex("ChannelId", "TelegramMessageId")
+                        .IsUnique();
+
+                    b.ToTable("ChannelMessages");
+                });
+
             modelBuilder.Entity("Setuta.API.Models.Drug", b =>
                 {
                     b.Property<int>("Id")
@@ -321,6 +355,54 @@ namespace Setuta.API.Migrations
                     b.ToTable("DrugSynonyms");
                 });
 
+            modelBuilder.Entity("Setuta.API.Models.MonitoredChannel", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Category")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Country")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Region")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<long>("TelegramChatId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Username")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TelegramChatId");
+
+                    b.HasIndex("Username");
+
+                    b.HasIndex("Region", "Category");
+
+                    b.ToTable("MonitoredChannels");
+                });
+
             modelBuilder.Entity("Setuta.API.Models.RecommendedKitItem", b =>
                 {
                     b.Property<int>("Id")
@@ -348,6 +430,17 @@ namespace Setuta.API.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("RecommendedKitItems");
+                });
+
+            modelBuilder.Entity("Setuta.API.Models.ChannelMessage", b =>
+                {
+                    b.HasOne("Setuta.API.Models.MonitoredChannel", "Channel")
+                        .WithMany("Messages")
+                        .HasForeignKey("ChannelId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Channel");
                 });
 
             modelBuilder.Entity("Setuta.API.Models.DrugActiveSubstance", b =>
@@ -390,6 +483,11 @@ namespace Setuta.API.Migrations
                     b.Navigation("InteractionEntries");
 
                     b.Navigation("Synonyms");
+                });
+
+            modelBuilder.Entity("Setuta.API.Models.MonitoredChannel", b =>
+                {
+                    b.Navigation("Messages");
                 });
 #pragma warning restore 612, 618
         }

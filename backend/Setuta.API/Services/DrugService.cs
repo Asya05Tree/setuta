@@ -144,6 +144,78 @@ public class DrugService
     }
 
     /// <summary>
+    /// Bulk-materializes all DrugReference groups into canonical Drug rows.
+    /// Groups references by NormalizedName, merges fields by priority, and creates
+    /// Drug entries that don't already exist. This is the "copy" operation —
+    /// populating the user-facing Drugs table from the raw DrugReferences.
+    /// </summary>
+    public async Task<int> BulkMaterializeAsync(CancellationToken ct = default)
+    {
+        var allKeys = await _db.DrugReferences
+            .Where(r => r.NameNormalized != "")
+            .Select(r => r.NameNormalized)
+            .Distinct()
+            .ToListAsync(ct);
+
+        var existingKeys = new HashSet<string>(
+            await _db.Drugs
+                .Where(d => d.NormalizedName != "")
+                .Select(d => d.NormalizedName)
+                .ToListAsync(ct),
+            StringComparer.Ordinal);
+
+        var newKeys = allKeys.Where(k => !existingKeys.Contains(k)).ToList();
+        _logger.LogInformation("BulkMaterialize: {Total} reference keys, {Existing} already in Drugs, {New} to create",
+            allKeys.Count, existingKeys.Count, newKeys.Count);
+
+        var created = 0;
+        const int batchSize = 50;
+
+        for (int i = 0; i < newKeys.Count; i += batchSize)
+        {
+            ct.ThrowIfCancellationRequested();
+
+            var batchKeys = newKeys.Skip(i).Take(batchSize).ToList();
+            var refs = await _db.DrugReferences
+                .Where(r => batchKeys.Contains(r.NameNormalized))
+                .ToListAsync(ct);
+
+            var groups = refs.GroupBy(r => r.NameNormalized, StringComparer.Ordinal);
+
+            foreach (var group in groups)
+            {
+                try
+                {
+                    var ordered = group
+                        .OrderBy(r => Array.IndexOf(SourcePriority, r.Source) is var idx && idx >= 0 ? idx : int.MaxValue)
+                        .ToList();
+
+                    var drug = new Drug
+                    {
+                        NormalizedName = group.Key,
+                        Name = NameNormalizer.ToDisplay(group.Key),
+                    };
+                    MergeReferencesIntoDrug(drug, ordered);
+                    _db.Drugs.Add(drug);
+                    created++;
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogWarning(ex, "BulkMaterialize: failed for key '{Key}'", group.Key);
+                }
+            }
+
+            await _db.SaveChangesAsync(ct);
+
+            if (created % 500 == 0 && created > 0)
+                _logger.LogInformation("BulkMaterialize: created {Count}/{Total} drugs", created, newKeys.Count);
+        }
+
+        _logger.LogInformation("BulkMaterialize complete: created {Count} canonical drugs", created);
+        return created;
+    }
+
+    /// <summary>
     /// Materializes (or refreshes) a single canonical Drug for a given NormalizedName key.
     /// If a Drug with this key already exists, merges any new reference data into it.
     /// Otherwise creates a new Drug row.

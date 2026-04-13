@@ -25,10 +25,12 @@ export default function FinanceAnalytics() {
         <div className={styles.tabs}>
           <Link to="/finance" className={styles.tab}>Огляд</Link>
           <Link to="/finance/transactions" className={styles.tab}>Транзакції</Link>
+          <Link to="/finance/wallet" className={styles.tab}>Гаманець</Link>
           <Link to="/finance/debts" className={styles.tab}>Борги</Link>
           <Link to="/finance/budget" className={styles.tab}>Бюджет</Link>
           <Link to="/finance/goals" className={styles.tab}>Цілі</Link>
           <Link to="/finance/analytics" className={`${styles.tab} ${styles.tabActive}`}>Аналітика</Link>
+          <Link to="/finance/currency" className={styles.tab}>Валюти</Link>
         </div>
 
         <div className={styles.filterBar}>

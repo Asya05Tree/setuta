@@ -231,6 +231,137 @@ public class DrugImportService
     }
 
     /// <summary>
+    /// Auto-init import: DRLZ + Compendium only (no Tabletki).
+    /// After import completes, bulk-materializes into the canonical Drugs table.
+    /// Called at startup when DrugReferences is empty.
+    /// </summary>
+    public string StartAutoInitImport()
+    {
+        var importId = $"auto-init-{DateTime.UtcNow:yyyyMMdd-HHmmss}";
+
+        if (_activeImports.Values.Any(p => p.Status == "running"))
+            return "already-running";
+
+        var progress = new ImportProgress
+        {
+            Source = "auto-init (drlz + compendium)",
+            Status = "running",
+            StartedAt = DateTime.UtcNow,
+        };
+        _activeImports[importId] = progress;
+
+        var cts = new CancellationTokenSource();
+        _cancellationTokens[importId] = cts;
+
+        _ = Task.Run(async () =>
+        {
+            using var scope = _scopeFactory.CreateScope();
+            var compendiumCrawler = scope.ServiceProvider.GetRequiredService<CompendiumCrawler>();
+            var drlzImporter = scope.ServiceProvider.GetRequiredService<DrlzImporter>();
+
+            try
+            {
+                // Phase 1: DRLZ registry (fast — CSV download + parse)
+                _logger.LogInformation("=== Auto-init Phase 1: DRLZ Registry ===");
+                progress.CurrentItem = "Фаза 1: Державний реєстр (DRLZ)...";
+                var drlzProgress = new ImportProgress { Source = "drlz", Status = "running", StartedAt = DateTime.UtcNow };
+                _activeImports[$"{importId}-drlz"] = drlzProgress;
+
+                try
+                {
+                    await drlzImporter.ImportAsync(drlzProgress, cts.Token);
+                    drlzProgress.Status = "completed";
+                    drlzProgress.CompletedAt = DateTime.UtcNow;
+                    await ExportSourceToFileAsync("drlz");
+                    _logger.LogInformation("DRLZ import done: added {Added}", drlzProgress.Added);
+                }
+                catch (Exception ex) when (ex is not OperationCanceledException)
+                {
+                    _logger.LogWarning(ex, "DRLZ auto-init import failed, continuing with Compendium");
+                    drlzProgress.Status = "failed";
+                    drlzProgress.Error = ex.Message;
+                }
+
+                // Bulk-materialize after DRLZ so Drugs table has data immediately
+                try
+                {
+                    _logger.LogInformation("=== Auto-init: materializing DRLZ into Drugs ===");
+                    progress.CurrentItem = "Копіювання DRLZ даних в основну БД...";
+                    using var matScope = _scopeFactory.CreateScope();
+                    var drugService = matScope.ServiceProvider.GetRequiredService<DrugService>();
+                    var created = await drugService.BulkMaterializeAsync(cts.Token);
+                    _logger.LogInformation("Materialized {Count} drugs from DRLZ references", created);
+                }
+                catch (Exception ex) when (ex is not OperationCanceledException)
+                {
+                    _logger.LogWarning(ex, "Bulk materialize after DRLZ failed (non-critical)");
+                }
+
+                // Phase 2: Compendium (slow — scraping ~33k pages)
+                _logger.LogInformation("=== Auto-init Phase 2: Compendium ===");
+                progress.CurrentItem = "Фаза 2: Compendium.com.ua...";
+                var compProgress = new ImportProgress { Source = "compendium", Status = "running", StartedAt = DateTime.UtcNow };
+                _activeImports[$"{importId}-compendium"] = compProgress;
+
+                try
+                {
+                    var compDrugs = await compendiumCrawler.DiscoverAllDrugsAsync(compProgress, cts.Token);
+                    await compendiumCrawler.CrawlAndSaveAllAsync(compDrugs, compProgress, cts.Token);
+                    compProgress.Status = "completed";
+                    compProgress.CompletedAt = DateTime.UtcNow;
+                    await ExportSourceToFileAsync("compendium");
+                }
+                catch (Exception ex) when (ex is not OperationCanceledException)
+                {
+                    _logger.LogWarning(ex, "Compendium auto-init import failed");
+                    compProgress.Status = "failed";
+                    compProgress.Error = ex.Message;
+                }
+
+                // Final materialize — merge Compendium data into Drugs
+                try
+                {
+                    _logger.LogInformation("=== Auto-init: final materialize ===");
+                    progress.CurrentItem = "Фінальне копіювання в основну БД...";
+                    using var matScope2 = _scopeFactory.CreateScope();
+                    var drugService2 = matScope2.ServiceProvider.GetRequiredService<DrugService>();
+                    var created2 = await drugService2.BulkMaterializeAsync(cts.Token);
+                    _logger.LogInformation("Final materialize: {Count} new drugs added", created2);
+                }
+                catch (Exception ex) when (ex is not OperationCanceledException)
+                {
+                    _logger.LogWarning(ex, "Final bulk materialize failed (non-critical)");
+                }
+
+                progress.Status = "completed";
+                progress.CompletedAt = DateTime.UtcNow;
+
+                using var dbScope = _scopeFactory.CreateScope();
+                var db = dbScope.ServiceProvider.GetRequiredService<AppDbContext>();
+                var refCount = await db.DrugReferences.CountAsync();
+                var drugCount = await db.Drugs.CountAsync();
+                _logger.LogInformation(
+                    "=== Auto-init complete! References: {RefCount}, Drugs: {DrugCount} ===",
+                    refCount, drugCount);
+            }
+            catch (OperationCanceledException)
+            {
+                progress.Status = "cancelled";
+                progress.CompletedAt = DateTime.UtcNow;
+            }
+            catch (Exception ex)
+            {
+                progress.Status = "failed";
+                progress.Error = ex.Message;
+                progress.CompletedAt = DateTime.UtcNow;
+                _logger.LogError(ex, "Auto-init import failed");
+            }
+        }, cts.Token);
+
+        return importId;
+    }
+
+    /// <summary>
     /// Cancels a running import.
     /// </summary>
     public bool CancelImport(string importId)

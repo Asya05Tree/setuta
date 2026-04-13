@@ -15,7 +15,7 @@
   align-items: center;
   gap: 12px;
   padding: 20px 24px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  border-bottom: 1px solid var(--sidebar-border, rgba(255, 255, 255, 0.1));
 }
 
 .logoIcon {
@@ -36,13 +36,49 @@
   font-family: var(--font-heading);
   font-weight: 700;
   font-size: 1.25rem;
-  color: white;
+  color: var(--sidebar-text-active);
 }
 
 .nav {
   flex: 1;
   overflow-y: auto;
   padding: 16px 12px;
+  scrollbar-width: auto;
+  scrollbar-color: var(--sidebar-scrollbar-thumb) var(--sidebar-scrollbar-track);
+}
+
+/* Sidebar scrollbar — webkit */
+.nav::-webkit-scrollbar {
+  width: 12px;
+}
+
+.nav::-webkit-scrollbar-track {
+  background: var(--sidebar-scrollbar-track);
+  border: 1px solid var(--sidebar-scrollbar-border);
+  border-radius: 6px;
+  margin: 4px 0;
+}
+
+.nav::-webkit-scrollbar-thumb {
+  background: var(--sidebar-scrollbar-thumb);
+  border-radius: 6px;
+  border: 1px solid var(--sidebar-scrollbar-border);
+}
+
+.nav::-webkit-scrollbar-thumb:hover {
+  background: var(--sidebar-scrollbar-thumb-hover);
+}
+
+.nav::-webkit-scrollbar-button {
+  display: block;
+  height: 6px;
+  background: var(--sidebar-scrollbar-track);
+  border-radius: 4px;
+}
+
+.nav::-webkit-scrollbar-button:hover {
+  background: var(--sidebar-scrollbar-thumb);
+  border-radius: 4px;
 }
 
 .group {
@@ -106,7 +142,7 @@
 
 .footer {
   padding: 16px;
-  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  border-top: 1px solid var(--sidebar-border, rgba(255, 255, 255, 0.1));
 }
 
 .profile {
@@ -144,7 +180,7 @@
 .profileName {
   font-size: 0.875rem;
   font-weight: 600;
-  color: white;
+  color: var(--sidebar-text-active);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;

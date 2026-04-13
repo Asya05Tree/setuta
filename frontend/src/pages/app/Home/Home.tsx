@@ -28,18 +28,8 @@ const widgets = [
     title: 'Дім',
     path: '/inventory',
     stats: [
-      { label: 'Предметів', value: '156' },
-      { label: 'Кімнат', value: '5' }
-    ],
-    alert: '2 продукти прострочено'
-  },
-  {
-    icon: '🍳',
-    title: 'Кухня',
-    path: '/kitchen',
-    stats: [
-      { label: 'Рецептів', value: '42' },
-      { label: 'Заплановано', value: '7 страв' }
+      { label: 'Кімнат', value: '4' },
+      { label: 'Кухня, Ванна, Балкон, Спальня', value: '' }
     ],
     alert: null
   },
