@@ -61,7 +61,12 @@
       "Bash(xargs kill:*)",
       "Bash(python3 -c \" import json, sys data = json.load\\(sys.stdin\\) for m in data: ch = m['channel'] print\\(f\\\\\"[{m['date'][:16]}] {ch['title']}: {m['text'][:80]}\\\\\"\\) print\\(f'\\\\nTotal: {len\\(data\\)} messages'\\) \")",
       "Bash(python3 -c \" import json, sys data = json.load\\(sys.stdin\\) print\\(f'Messages count: {len\\(data\\)}'\\) if data: print\\(f'First message channel: {data[0][\\\\\"channel\\\\\"][\\\\\"title\\\\\"]}'\\) print\\(f'Has country field: {\\\\\"country\\\\\" in data[0][\\\\\"channel\\\\\"]}'\\) \")",
-      "Bash(python3 -c \"import json,sys; d=json.load\\(sys.stdin\\); print\\(f'{len\\(d\\)} msgs, first: {d[0][\\\\\"channel\\\\\"][\\\\\"title\\\\\"]}' if d else 'empty'\\)\")"
+      "Bash(python3 -c \"import json,sys; d=json.load\\(sys.stdin\\); print\\(f'{len\\(d\\)} msgs, first: {d[0][\\\\\"channel\\\\\"][\\\\\"title\\\\\"]}' if d else 'empty'\\)\")",
+      "Bash(git stash:*)",
+      "Bash(echo \"EXIT=$?\")",
+      "WebFetch(domain:vseazs.com)",
+      "Bash(ls vite.config.*)",
+      "Bash(cat vite.config.*)"
     ]
   }
 }

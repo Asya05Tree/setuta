@@ -9,3 +9,6 @@ export { default as AppliancesRoom } from './AppliancesRoom';
 export { default as ToolsRoom } from './ToolsRoom';
 export { default as HallwayRoom } from './HallwayRoom';
 export { default as RenovationRoom } from './RenovationRoom';
+export { default as LivingRoom } from './LivingRoom';
+export { default as WardrobeCareRoom } from './WardrobeCareRoom';
+export { default as MealPlan } from './MealPlan';

@@ -1,4 +1,5 @@
 import { useState, useRef } from 'react';
+import { Link } from 'react-router-dom';
 import Header from '../../../components/Header';
 import { useHomeStore } from '../../../store/homeStore';
 import type { Vehicle, VehicleType, VehicleService } from '../../../types/home';
@@ -152,6 +153,27 @@ export default function VehiclePage() {
             </div>
           </div>
         </div>
+
+        <Link
+          to="/vehicle/fuel-prices"
+          style={{
+            display: 'flex', alignItems: 'center', gap: 12,
+            padding: '14px 16px', marginBottom: 16,
+            background: 'var(--color-accent-light)',
+            border: '1px solid var(--color-border)',
+            borderRadius: 'var(--radius-md)',
+            color: 'var(--color-text)', textDecoration: 'none', fontWeight: 600,
+          }}
+        >
+          <span style={{ fontSize: '1.5rem' }}>⛽</span>
+          <div style={{ flex: 1 }}>
+            <div>Ціни на паливо</div>
+            <div style={{ fontSize: '0.8125rem', fontWeight: 400, color: 'var(--color-text-secondary)' }}>
+              Актуальні ціни на АЗС України · index.minfin.com.ua
+            </div>
+          </div>
+          <span style={{ color: 'var(--color-text-secondary)' }}>→</span>
+        </Link>
 
         <button
           className={styles.addButton}

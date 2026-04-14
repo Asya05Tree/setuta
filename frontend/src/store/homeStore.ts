@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import type { FoodItem, Recipe, HomeItem, Plant, Appliance, Tool, Pet, WardrobeItem, Outfit, Vehicle } from '../types/home';
+import type { FoodItem, Recipe, HomeItem, Plant, Appliance, Tool, Pet, WardrobeItem, Outfit, Vehicle, DailyMealPlan, MealSlot } from '../types/home';
 
 interface HomeState {
   // Food storage
@@ -85,6 +85,11 @@ interface HomeState {
   renovation: Record<string, HomeItem[]>;
   addRenovationItem: (section: string, item: HomeItem) => void;
   removeRenovationItem: (section: string, id: string) => void;
+
+  // Meal plan (план харчування) — keyed by ISO date (YYYY-MM-DD).
+  mealPlan: Record<string, DailyMealPlan>;
+  setMealSlot: (date: string, slot: MealSlot, value: string) => void;
+  clearMealSlot: (date: string, slot: MealSlot) => void;
 }
 
 export const useHomeStore = create<HomeState>()(
@@ -239,6 +244,22 @@ export const useHomeStore = create<HomeState>()(
         set((s) => ({
           renovation: { ...s.renovation, [section]: (s.renovation[section] || []).filter((i) => i.id !== id) },
         })),
+
+      // Meal plan
+      mealPlan: {},
+      setMealSlot: (date, slot, value) =>
+        set((s) => ({
+          mealPlan: {
+            ...s.mealPlan,
+            [date]: { ...(s.mealPlan[date] || {}), [slot]: value },
+          },
+        })),
+      clearMealSlot: (date, slot) =>
+        set((s) => {
+          const day = { ...(s.mealPlan[date] || {}) };
+          delete day[slot];
+          return { mealPlan: { ...s.mealPlan, [date]: day } };
+        }),
     }),
     {
       name: 'setuta_home',

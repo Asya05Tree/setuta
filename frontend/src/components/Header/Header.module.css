@@ -18,37 +18,51 @@
 }
 
 .backButton {
-  width: 36px;
-  height: 36px;
+  width: 40px;
+  height: 40px;
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: var(--radius-md);
-  color: var(--color-text-secondary);
+  border-radius: var(--radius-full);
+  background: var(--color-accent-light);
+  color: var(--color-accent);
+  border: 1px solid var(--color-border);
+  cursor: pointer;
   transition: all var(--transition-fast);
+  flex-shrink: 0;
 }
 
 .backButton:hover {
-  background: var(--color-accent-light);
-  color: var(--color-accent);
+  background: var(--color-accent);
+  color: white;
+  transform: translateX(-2px);
 }
 
 .backButton svg {
-  width: 20px;
-  height: 20px;
+  width: 22px;
+  height: 22px;
+}
+
+.titleBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
 }
 
 .title {
   font-size: 1.25rem;
   font-weight: 600;
   margin: 0;
+  line-height: 1.2;
 }
 
 .breadcrumbs {
   display: flex;
   align-items: center;
   gap: 4px;
-  font-size: 0.875rem;
+  font-size: 0.75rem;
+  color: var(--color-text-secondary);
 }
 
 .breadcrumbItem {

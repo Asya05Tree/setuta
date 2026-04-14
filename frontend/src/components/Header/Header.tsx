@@ -1,46 +1,63 @@
 import { Link, useNavigate } from 'react-router-dom';
 import styles from './Header.module.css';
 
+// Breadcrumbs accept either `path` or the legacy `to` alias.
+interface Crumb { label: string; path?: string; to?: string }
 interface HeaderProps {
   title?: string;
   showBack?: boolean;
-  breadcrumbs?: { label: string; path?: string }[];
+  breadcrumbs?: Crumb[];
 }
 
 export default function Header({ title, showBack = false, breadcrumbs }: HeaderProps) {
   const navigate = useNavigate();
 
+  const normalized: { label: string; path?: string }[] = (breadcrumbs || []).map(
+    (c) => ({ label: c.label, path: c.path ?? c.to })
+  );
+  const hasCrumbs = normalized.length > 0;
+  const last = hasCrumbs ? normalized[normalized.length - 1] : null;
+  const parents = hasCrumbs ? normalized.slice(0, -1) : [];
+  const displayedTitle = title ?? (last ? last.label : undefined);
+
+  // Arrow target: nearest parent crumb with a path, else browser back.
+  const arrowTarget = [...parents].reverse().find((c) => c.path)?.path;
+
   const handleBack = () => {
-    navigate(-1);
+    if (arrowTarget) navigate(arrowTarget);
+    else navigate(-1);
   };
+
+  const showArrow = showBack || parents.length > 0;
 
   return (
     <header className={styles.header}>
       <div className={styles.left}>
-        {showBack && (
-          <button onClick={handleBack} className={styles.backButton}>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+        {showArrow && (
+          <button onClick={handleBack} className={styles.backButton} aria-label="Назад">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
               <path d="m15 18-6-6 6-6"/>
             </svg>
           </button>
         )}
 
-        {breadcrumbs && breadcrumbs.length > 0 && (
-          <nav className={styles.breadcrumbs}>
-            {breadcrumbs.map((crumb, index) => (
-              <span key={index} className={styles.breadcrumbItem}>
-                {index > 0 && <span className={styles.separator}>/</span>}
-                {crumb.path ? (
-                  <Link to={crumb.path}>{crumb.label}</Link>
-                ) : (
-                  <span className={styles.current}>{crumb.label}</span>
-                )}
-              </span>
-            ))}
-          </nav>
-        )}
-
-        {title && !breadcrumbs && <h1 className={styles.title}>{title}</h1>}
+        <div className={styles.titleBlock}>
+          {parents.length > 0 && (
+            <nav className={styles.breadcrumbs}>
+              {parents.map((crumb, index) => (
+                <span key={index} className={styles.breadcrumbItem}>
+                  {index > 0 && <span className={styles.separator}>/</span>}
+                  {crumb.path ? (
+                    <Link to={crumb.path}>{crumb.label}</Link>
+                  ) : (
+                    <span>{crumb.label}</span>
+                  )}
+                </span>
+              ))}
+            </nav>
+          )}
+          {displayedTitle && <h1 className={styles.title}>{displayedTitle}</h1>}
+        </div>
       </div>
 
       <div className={styles.right}>

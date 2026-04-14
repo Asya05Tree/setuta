@@ -31,7 +31,7 @@ import {
 
 // Other modules
 import Inventory from './pages/app/Inventory';
-import { KitchenRoom, FoodStorage, RecipeBook, BathroomRoom, BalconyRoom, BedroomRoom, AppliancesRoom, ToolsRoom, HallwayRoom, RenovationRoom } from './pages/app/Inventory';
+import { KitchenRoom, FoodStorage, RecipeBook, BathroomRoom, BalconyRoom, BedroomRoom, AppliancesRoom, ToolsRoom, HallwayRoom, RenovationRoom, LivingRoom, WardrobeCareRoom, MealPlan } from './pages/app/Inventory';
 import Kitchen from './pages/app/Kitchen';
 import Calendar from './pages/app/Calendar';
 import Tasks from './pages/app/Tasks';
@@ -46,7 +46,7 @@ import Safety from './pages/app/Safety';
 import MapPage from './pages/app/Map';
 import Partner from './pages/app/Partner';
 import Family from './pages/app/Family';
-import VehiclePage from './pages/app/Vehicle';
+import VehiclePage, { FuelPrices } from './pages/app/Vehicle';
 
 // Error pages
 import { NotFound, ServerError, Offline } from './pages/errors';
@@ -104,10 +104,13 @@ function App() {
           <Route path="/inventory/kitchen" element={<KitchenRoom />} />
           <Route path="/inventory/kitchen/food" element={<FoodStorage />} />
           <Route path="/inventory/kitchen/recipes" element={<RecipeBook />} />
+          <Route path="/inventory/kitchen/meal-plan" element={<MealPlan />} />
           <Route path="/inventory/bathroom" element={<BathroomRoom />} />
           <Route path="/inventory/balcony" element={<BalconyRoom />} />
           <Route path="/inventory/bedroom" element={<BedroomRoom />} />
+          <Route path="/inventory/living-room" element={<LivingRoom />} />
           <Route path="/inventory/hallway" element={<HallwayRoom />} />
+          <Route path="/inventory/wardrobe-care" element={<WardrobeCareRoom />} />
           <Route path="/inventory/appliances" element={<AppliancesRoom />} />
           <Route path="/inventory/tools" element={<ToolsRoom />} />
           <Route path="/inventory/renovation" element={<RenovationRoom />} />
@@ -153,6 +156,7 @@ function App() {
 
           {/* Vehicle */}
           <Route path="/vehicle" element={<VehiclePage />} />
+          <Route path="/vehicle/fuel-prices" element={<FuelPrices />} />
 
           {/* Shared spaces */}
           <Route path="/partner" element={<Partner />} />

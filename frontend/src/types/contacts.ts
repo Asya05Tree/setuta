@@ -126,6 +126,13 @@ export function formatPhoneDisplay(digits: string): string {
   return '+' + digits;
 }
 
+// Birthday: day + month required, year optional.
+export interface Birthday {
+  day: number; // 1..31
+  month: number; // 1..12
+  year?: number; // optional
+}
+
 export interface Contact {
   id: string;
   lastName: string;
@@ -143,5 +150,88 @@ export interface Contact {
   likes: string;
   dislikes: string;
   photo: string;
+  birthday?: Birthday;
   createdAt: string;
+}
+
+export function formatBirthday(b?: Birthday): string {
+  if (!b) return '';
+  const months = [
+    'січня', 'лютого', 'березня', 'квітня', 'травня', 'червня',
+    'липня', 'серпня', 'вересня', 'жовтня', 'листопада', 'грудня',
+  ];
+  const m = months[b.month - 1] || '';
+  return b.year ? `${b.day} ${m} ${b.year}` : `${b.day} ${m}`;
+}
+
+// Field length limits used across the contacts UI.
+export const CONTACT_LIMITS = {
+  name: 50,
+  nickname: 30,
+  email: 100,
+  telegram: 100,
+  category: 30,
+  freeText: 200,
+  notes: 500,
+} as const;
+
+// Minimal vCard (vcf) parser: extracts FN / N / TEL / EMAIL / BDAY / ORG / NOTE / NICKNAME.
+export interface ParsedVCard {
+  lastName: string;
+  firstName: string;
+  patronymic: string;
+  nickname: string;
+  email: string;
+  phones: string[];
+  notes: string;
+  birthday?: Birthday;
+}
+
+export function parseVCF(text: string): ParsedVCard[] {
+  const normalized = text.replace(/\r\n/g, '\n').replace(/\n[ \t]/g, '');
+  const cards: ParsedVCard[] = [];
+  const blocks = normalized.split(/BEGIN:VCARD/i).slice(1);
+  for (const block of blocks) {
+    const body = block.split(/END:VCARD/i)[0];
+    const lines = body.split('\n').map((l) => l.trim()).filter(Boolean);
+    const card: ParsedVCard = {
+      lastName: '', firstName: '', patronymic: '',
+      nickname: '', email: '', phones: [], notes: '',
+    };
+    for (const line of lines) {
+      const colon = line.indexOf(':');
+      if (colon < 0) continue;
+      const rawKey = line.slice(0, colon).toUpperCase();
+      const value = line.slice(colon + 1);
+      const key = rawKey.split(';')[0];
+      if (key === 'FN' && !card.firstName) {
+        const parts = value.split(/\s+/);
+        card.lastName ||= parts[0] || '';
+        card.firstName ||= parts[1] || parts[0] || '';
+        card.patronymic ||= parts[2] || '';
+      } else if (key === 'N') {
+        const parts = value.split(';');
+        card.lastName = parts[0] || card.lastName;
+        card.firstName = parts[1] || card.firstName;
+        card.patronymic = parts[2] || card.patronymic;
+      } else if (key === 'NICKNAME') {
+        card.nickname = value;
+      } else if (key === 'TEL') {
+        const digits = value.replace(/\D/g, '');
+        if (digits) card.phones.push(digits);
+      } else if (key === 'EMAIL') {
+        card.email = value;
+      } else if (key === 'NOTE') {
+        card.notes = value;
+      } else if (key === 'BDAY') {
+        // Accept YYYY-MM-DD, YYYYMMDD, --MM-DD, --MMDD.
+        const m1 = value.match(/^(\d{4})-?(\d{2})-?(\d{2})$/);
+        const m2 = value.match(/^--(\d{2})-?(\d{2})$/);
+        if (m1) card.birthday = { year: Number(m1[1]), month: Number(m1[2]), day: Number(m1[3]) };
+        else if (m2) card.birthday = { month: Number(m2[1]), day: Number(m2[2]) };
+      }
+    }
+    if (card.firstName || card.lastName || card.phones.length) cards.push(card);
+  }
+  return cards;
 }

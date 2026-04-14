@@ -33,18 +33,11 @@ const rooms = [
     color: '#AF52DE',
   },
   {
-    name: 'Гардероб',
-    icon: '👗',
-    path: '/inventory/hallway',
-    description: 'Одяг, взуття, аксесуари, образи',
+    name: 'Вітальня',
+    icon: '🛋️',
+    path: '/inventory/living-room',
+    description: 'Гардероб, догляд за одягом',
     color: '#E8A0C8',
-  },
-  {
-    name: 'Догляд за гардеробом',
-    icon: '🧴',
-    path: '/inventory/wardrobe-care',
-    description: 'Засоби догляду за одягом та взуттям',
-    color: '#C8A0E8',
   },
   {
     name: 'Техніка',
@@ -91,7 +84,7 @@ export default function Inventory() {
       items: wardrobe.length + bedding.length,
       alerts: 0,
     },
-    '/inventory/hallway': {
+    '/inventory/living-room': {
       items: wardrobeItems.length + Object.values(hallway).reduce((sum, arr) => sum + arr.length, 0),
       alerts: 0,
     },

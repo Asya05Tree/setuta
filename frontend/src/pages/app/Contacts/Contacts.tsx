@@ -1,7 +1,7 @@
 import { useState, useMemo, useRef } from 'react';
 import Header from '../../../components/Header';
 import { useContactsStore } from '../../../store/contactsStore';
-import type { Contact, ContactCategory, PhoneNumber } from '../../../types/contacts';
+import type { Contact, ContactCategory, PhoneNumber, Birthday } from '../../../types/contacts';
 import {
   contactCategoryLabels,
   detectOperator,
@@ -9,6 +9,9 @@ import {
   detectCountry,
   getMaxPhoneDigits,
   formatPhoneDisplay,
+  formatBirthday,
+  parseVCF,
+  CONTACT_LIMITS,
 } from '../../../types/contacts';
 import styles from '../Finance/Finance.module.css';
 
@@ -54,10 +57,17 @@ export default function Contacts() {
   const [likes, setLikes] = useState('');
   const [dislikes, setDislikes] = useState('');
   const [photo, setPhoto] = useState('');
+  const [bdayDay, setBdayDay] = useState('');
+  const [bdayMonth, setBdayMonth] = useState('');
+  const [bdayYear, setBdayYear] = useState('');
   const [formErrors, setFormErrors] = useState<string[]>([]);
+  const [showImportMenu, setShowImportMenu] = useState(false);
+  const [importMessage, setImportMessage] = useState<{ kind: 'ok' | 'warn'; text: string } | null>(null);
   const photoRef = useRef<HTMLInputElement>(null);
+  const vcfRef = useRef<HTMLInputElement>(null);
+  const screenshotRef = useRef<HTMLInputElement>(null);
 
-  const NOTES_MAX = 500;
+  const NOTES_MAX = CONTACT_LIMITS.notes;
 
   const allPhoneNumbers = useMemo(() => {
     const map = new Map<string, string>();
@@ -76,6 +86,7 @@ export default function Contacts() {
     setPhones([{ number: '' }]); setCategory('friends');
     setNotes(''); setAllergies(''); setDiseases('');
     setLikes(''); setDislikes(''); setPhoto('');
+    setBdayDay(''); setBdayMonth(''); setBdayYear('');
     setFormErrors([]); setEditingId(null); setShowForm(false);
   };
 
@@ -89,6 +100,9 @@ export default function Contacts() {
     setNotes(contact.notes || ''); setAllergies(contact.allergies || '');
     setDiseases(contact.diseases || ''); setLikes(contact.likes || '');
     setDislikes(contact.dislikes || ''); setPhoto(contact.photo || '');
+    setBdayDay(contact.birthday ? String(contact.birthday.day) : '');
+    setBdayMonth(contact.birthday ? String(contact.birthday.month) : '');
+    setBdayYear(contact.birthday?.year ? String(contact.birthday.year) : '');
     setEditingId(contact.id); setFormErrors([]); setShowForm(true);
   };
 
@@ -139,6 +153,16 @@ export default function Contacts() {
       });
       if (fullDuplicate) errors.push('Контакт з таким ПІБ вже існує');
     }
+    // Birthday: if any of day/month is set, both are required.
+    if (bdayDay || bdayMonth) {
+      const d = Number(bdayDay), m = Number(bdayMonth);
+      if (!Number.isInteger(d) || d < 1 || d > 31) errors.push('День народження: вкажіть коректний день (1–31)');
+      if (!Number.isInteger(m) || m < 1 || m > 12) errors.push('Місяць народження: вкажіть коректний місяць (1–12)');
+    }
+    if (bdayYear) {
+      const y = Number(bdayYear), cur = new Date().getFullYear();
+      if (!Number.isInteger(y) || y < 1900 || y > cur) errors.push(`Рік народження: 1900–${cur}`);
+    }
     const validPhones = phones.filter((p) => p.number.trim());
     if (validPhones.length > 5) errors.push('Максимум 5 номерів');
     const phoneDigitsSet = new Set<string>();
@@ -163,6 +187,11 @@ export default function Contacts() {
     const errors = validate();
     if (errors.length > 0) { setFormErrors(errors); return; }
     const validPhones = phones.filter((p) => p.number.trim());
+    let birthday: Birthday | undefined;
+    if (bdayDay && bdayMonth) {
+      birthday = { day: Number(bdayDay), month: Number(bdayMonth) };
+      if (bdayYear) birthday.year = Number(bdayYear);
+    }
     const data = {
       lastName: lastName.trim(), firstName: firstName.trim(),
       patronymic: patronymic.trim(), matronymic: matronymic.trim(),
@@ -171,6 +200,7 @@ export default function Contacts() {
       notes: notes.trim().slice(0, NOTES_MAX), allergies: allergies.trim(),
       diseases: diseases.trim(), likes: likes.trim(), dislikes: dislikes.trim(),
       photo,
+      birthday,
     };
     if (editingId) {
       updateContact(editingId, data);
@@ -182,6 +212,73 @@ export default function Contacts() {
 
   const addPhoneField = () => { if (phones.length < 5) setPhones([...phones, { number: '' }]); };
   const removePhoneField = (i: number) => setPhones(phones.filter((_, idx) => idx !== i));
+
+  const handleVcfImport = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const parsed = parseVCF(text);
+      if (parsed.length === 0) {
+        setImportMessage({ kind: 'warn', text: 'У файлі не знайдено контактів' });
+        return;
+      }
+      const existingNicks = new Set(contacts.map((c) => c.nickname.toLowerCase()));
+      const existingPhones = new Set<string>();
+      for (const c of contacts) for (const p of c.phones) {
+        const d = p.number.replace(/\D/g, ''); if (d) existingPhones.add(d);
+      }
+      let imported = 0, skipped = 0;
+      for (const p of parsed) {
+        const dup = p.phones.some((ph) => existingPhones.has(ph));
+        if (dup) { skipped++; continue; }
+        let nick = (p.nickname || p.firstName || p.lastName || 'contact').toLowerCase().replace(/\s+/g, '_').slice(0, CONTACT_LIMITS.nickname);
+        let finalNick = nick, i = 2;
+        while (existingNicks.has(finalNick)) { finalNick = `${nick}${i++}`; }
+        existingNicks.add(finalNick);
+        addContact({
+          id: crypto.randomUUID(),
+          lastName: (p.lastName || '').slice(0, CONTACT_LIMITS.name),
+          firstName: (p.firstName || 'Без імені').slice(0, CONTACT_LIMITS.name),
+          patronymic: (p.patronymic || '').slice(0, CONTACT_LIMITS.name),
+          matronymic: '',
+          email: (p.email || '').slice(0, CONTACT_LIMITS.email),
+          nickname: finalNick,
+          telegram: '',
+          phones: p.phones.map((n) => ({ number: n })),
+          category: 'other',
+          notes: (p.notes || '').slice(0, CONTACT_LIMITS.notes),
+          allergies: '', diseases: '', likes: '', dislikes: '',
+          photo: '',
+          birthday: p.birthday,
+          createdAt: new Date().toISOString(),
+        });
+        for (const ph of p.phones) existingPhones.add(ph);
+        imported++;
+      }
+      setImportMessage({
+        kind: 'ok',
+        text: `Імпортовано: ${imported}${skipped ? `, пропущено (дублі): ${skipped}` : ''}`,
+      });
+    } catch {
+      setImportMessage({ kind: 'warn', text: 'Не вдалося прочитати файл' });
+    } finally {
+      if (vcfRef.current) vcfRef.current.value = '';
+      setShowImportMenu(false);
+    }
+  };
+
+  const handleScreenshotImport = (e: React.ChangeEvent<HTMLInputElement>) => {
+    // Browser-side OCR is not available; acknowledge and guide the user.
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setImportMessage({
+      kind: 'warn',
+      text: 'Розпізнавання зі скриншоту ще в розробці. Будь ласка, додайте контакт вручну або імпортуйте .vcf.',
+    });
+    if (screenshotRef.current) screenshotRef.current.value = '';
+    setShowImportMenu(false);
+  };
 
   const getFullName = (c: Contact) =>
     [c.lastName, c.firstName, c.patronymic, c.matronymic].filter(Boolean).join(' ');
@@ -260,7 +357,13 @@ export default function Contacts() {
 
   return (
     <>
-      <Header title="Контакти" />
+      <Header
+        title="Контакти"
+        breadcrumbs={[
+          { label: 'Головна', path: '/home' },
+          { label: 'Контакти' },
+        ]}
+      />
       <div className={styles.page}>
         {/* Stats */}
         <div className={styles.statsRow}>
@@ -297,11 +400,63 @@ export default function Contacts() {
           )}
         </div>
 
-        {/* Add button */}
-        <button className={styles.addButton} onClick={() => { resetForm(); setShowForm(!showForm); }} style={{ marginBottom: 20 }}>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 5v14M5 12h14" /></svg>
-          {showForm ? 'Скасувати' : 'Додати контакт'}
-        </button>
+        {/* Add + Import buttons */}
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, marginBottom: 20, alignItems: 'center', position: 'relative' }}>
+          <button className={styles.addButton} onClick={() => { resetForm(); setShowForm(!showForm); }}>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 5v14M5 12h14" /></svg>
+            {showForm ? 'Скасувати' : 'Додати контакт'}
+          </button>
+
+          <div style={{ position: 'relative' }}>
+            <button
+              onClick={() => setShowImportMenu((v) => !v)}
+              style={{
+                padding: '14px 20px', background: 'var(--color-surface)',
+                border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)',
+                cursor: 'pointer', color: 'var(--color-text)', fontWeight: 600,
+                display: 'flex', alignItems: 'center', gap: 8,
+              }}
+            >
+              📥 Імпорт існуючих
+            </button>
+            {showImportMenu && (
+              <div style={{
+                position: 'absolute', top: 'calc(100% + 4px)', left: 0, zIndex: 20,
+                background: 'var(--color-surface)', border: '1px solid var(--color-border)',
+                borderRadius: 'var(--radius-md)', minWidth: 220, boxShadow: '0 8px 24px rgba(0,0,0,0.12)',
+                padding: 6, display: 'flex', flexDirection: 'column', gap: 2,
+              }}>
+                <button
+                  onClick={() => vcfRef.current?.click()}
+                  style={{ textAlign: 'left', padding: '10px 12px', background: 'none', border: 'none', cursor: 'pointer', color: 'var(--color-text)', borderRadius: 'var(--radius-sm)', fontSize: '0.875rem' }}
+                >
+                  📇 З файлу .vcf
+                </button>
+                <button
+                  onClick={() => screenshotRef.current?.click()}
+                  style={{ textAlign: 'left', padding: '10px 12px', background: 'none', border: 'none', cursor: 'pointer', color: 'var(--color-text)', borderRadius: 'var(--radius-sm)', fontSize: '0.875rem' }}
+                >
+                  🖼️ Зі скриншоту
+                </button>
+              </div>
+            )}
+            <input ref={vcfRef} type="file" accept=".vcf,text/vcard" onChange={handleVcfImport} style={{ display: 'none' }} />
+            <input ref={screenshotRef} type="file" accept="image/*" onChange={handleScreenshotImport} style={{ display: 'none' }} />
+          </div>
+
+          {importMessage && (
+            <div style={{
+              padding: '10px 14px', borderRadius: 'var(--radius-md)',
+              background: importMessage.kind === 'ok' ? 'rgba(52,199,89,0.1)' : 'rgba(232,85,85,0.1)',
+              border: `1px solid ${importMessage.kind === 'ok' ? 'var(--color-success)' : 'var(--color-danger)'}`,
+              color: importMessage.kind === 'ok' ? 'var(--color-success)' : 'var(--color-danger)',
+              fontSize: '0.875rem', display: 'flex', gap: 8, alignItems: 'center',
+            }}>
+              {importMessage.text}
+              <button onClick={() => setImportMessage(null)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'inherit', fontWeight: 700 }}>×</button>
+            </div>
+          )}
+        </div>
 
         {/* Form */}
         {showForm && (
@@ -334,14 +489,27 @@ export default function Contacts() {
             </div>
 
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: 12 }}>
-              <div><label style={labelStyle}>Прізвище *</label><input type="text" placeholder="Шевченко" value={lastName} onChange={(e) => setLastName(e.target.value)} className={styles.filterSelect} style={{ width: '100%' }} /></div>
-              <div><label style={labelStyle}>Ім'я *</label><input type="text" placeholder="Олексій" value={firstName} onChange={(e) => setFirstName(e.target.value)} className={styles.filterSelect} style={{ width: '100%' }} /></div>
-              <div><label style={labelStyle}>По-батькові</label><input type="text" placeholder="Іванович" value={patronymic} onChange={(e) => setPatronymic(e.target.value)} className={styles.filterSelect} style={{ width: '100%' }} /></div>
-              <div><label style={labelStyle}>По матері</label><input type="text" placeholder="(необов'язково)" value={matronymic} onChange={(e) => setMatronymic(e.target.value)} className={styles.filterSelect} style={{ width: '100%' }} /></div>
-              <div><label style={labelStyle}>Нікнейм *</label><input type="text" placeholder="oleksiy_shev" value={nickname} onChange={(e) => setNickname(e.target.value)} className={styles.filterSelect} style={{ width: '100%' }} /></div>
-              <div><label style={labelStyle}>Пошта</label><input type="email" placeholder="email@example.com" value={email} onChange={(e) => setEmail(e.target.value)} className={styles.filterSelect} style={{ width: '100%' }} /></div>
-              <div><label style={labelStyle}>Telegram</label><input type="text" placeholder="https://t.me/username" value={telegram} onChange={(e) => setTelegram(e.target.value)} className={styles.filterSelect} style={{ width: '100%' }} /></div>
+              <div><label style={labelStyle}>Прізвище *</label><input type="text" maxLength={CONTACT_LIMITS.name} placeholder="Шевченко" value={lastName} onChange={(e) => setLastName(e.target.value.slice(0, CONTACT_LIMITS.name))} className={styles.filterSelect} style={{ width: '100%' }} /></div>
+              <div><label style={labelStyle}>Ім'я *</label><input type="text" maxLength={CONTACT_LIMITS.name} placeholder="Олексій" value={firstName} onChange={(e) => setFirstName(e.target.value.slice(0, CONTACT_LIMITS.name))} className={styles.filterSelect} style={{ width: '100%' }} /></div>
+              <div><label style={labelStyle}>По-батькові</label><input type="text" maxLength={CONTACT_LIMITS.name} placeholder="Іванович" value={patronymic} onChange={(e) => setPatronymic(e.target.value.slice(0, CONTACT_LIMITS.name))} className={styles.filterSelect} style={{ width: '100%' }} /></div>
+              <div><label style={labelStyle}>По матері</label><input type="text" maxLength={CONTACT_LIMITS.name} placeholder="(необов'язково)" value={matronymic} onChange={(e) => setMatronymic(e.target.value.slice(0, CONTACT_LIMITS.name))} className={styles.filterSelect} style={{ width: '100%' }} /></div>
+              <div><label style={labelStyle}>Нікнейм *</label><input type="text" maxLength={CONTACT_LIMITS.nickname} placeholder="oleksiy_shev" value={nickname} onChange={(e) => setNickname(e.target.value.slice(0, CONTACT_LIMITS.nickname))} className={styles.filterSelect} style={{ width: '100%' }} /></div>
+              <div><label style={labelStyle}>Пошта</label><input type="email" maxLength={CONTACT_LIMITS.email} placeholder="email@example.com" value={email} onChange={(e) => setEmail(e.target.value.slice(0, CONTACT_LIMITS.email))} className={styles.filterSelect} style={{ width: '100%' }} /></div>
+              <div><label style={labelStyle}>Telegram</label><input type="text" maxLength={CONTACT_LIMITS.telegram} placeholder="https://t.me/username" value={telegram} onChange={(e) => setTelegram(e.target.value.slice(0, CONTACT_LIMITS.telegram))} className={styles.filterSelect} style={{ width: '100%' }} /></div>
               <div><label style={labelStyle}>Категорія *</label><select value={category} onChange={(e) => setCategory(e.target.value as ContactCategory)} className={styles.filterSelect} style={{ width: '100%' }}>{categories.map((cat) => <option key={cat} value={cat}>{contactCategoryLabels[cat]}</option>)}</select></div>
+              <div>
+                <label style={labelStyle}>День народження (день / місяць / рік — рік за бажанням)</label>
+                <div style={{ display: 'flex', gap: 6 }}>
+                  <input type="number" min={1} max={31} placeholder="ДД" value={bdayDay} onChange={(e) => setBdayDay(e.target.value.replace(/\D/g, '').slice(0, 2))} className={styles.filterSelect} style={{ width: 70 }} />
+                  <select value={bdayMonth} onChange={(e) => setBdayMonth(e.target.value)} className={styles.filterSelect} style={{ flex: 1 }}>
+                    <option value="">Місяць</option>
+                    {['Січень','Лютий','Березень','Квітень','Травень','Червень','Липень','Серпень','Вересень','Жовтень','Листопад','Грудень'].map((m, i) => (
+                      <option key={i} value={i + 1}>{m}</option>
+                    ))}
+                  </select>
+                  <input type="number" min={1900} max={new Date().getFullYear()} placeholder="Рік" value={bdayYear} onChange={(e) => setBdayYear(e.target.value.replace(/\D/g, '').slice(0, 4))} className={styles.filterSelect} style={{ width: 90 }} />
+                </div>
+              </div>
             </div>
 
             {/* Phones — compact, horizontal */}
@@ -389,10 +557,10 @@ export default function Contacts() {
 
             {/* Extra fields */}
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: 12, marginTop: 16 }}>
-              <div><label style={labelStyle}>Алергії</label><input type="text" placeholder="пилок, горіхи" value={allergies} onChange={(e) => setAllergies(e.target.value)} className={styles.filterSelect} style={{ width: '100%' }} /></div>
-              <div><label style={labelStyle}>Хвороби</label><input type="text" placeholder="астма" value={diseases} onChange={(e) => setDiseases(e.target.value)} className={styles.filterSelect} style={{ width: '100%' }} /></div>
-              <div><label style={labelStyle}>Полюбляє</label><input type="text" placeholder="каву, книги" value={likes} onChange={(e) => setLikes(e.target.value)} className={styles.filterSelect} style={{ width: '100%' }} /></div>
-              <div><label style={labelStyle}>Не полюбляє</label><input type="text" placeholder="гучну музику" value={dislikes} onChange={(e) => setDislikes(e.target.value)} className={styles.filterSelect} style={{ width: '100%' }} /></div>
+              <div><label style={labelStyle}>Алергії</label><input type="text" maxLength={CONTACT_LIMITS.freeText} placeholder="пилок, горіхи" value={allergies} onChange={(e) => setAllergies(e.target.value.slice(0, CONTACT_LIMITS.freeText))} className={styles.filterSelect} style={{ width: '100%' }} /></div>
+              <div><label style={labelStyle}>Хвороби</label><input type="text" maxLength={CONTACT_LIMITS.freeText} placeholder="астма" value={diseases} onChange={(e) => setDiseases(e.target.value.slice(0, CONTACT_LIMITS.freeText))} className={styles.filterSelect} style={{ width: '100%' }} /></div>
+              <div><label style={labelStyle}>Полюбляє</label><input type="text" maxLength={CONTACT_LIMITS.freeText} placeholder="каву, книги" value={likes} onChange={(e) => setLikes(e.target.value.slice(0, CONTACT_LIMITS.freeText))} className={styles.filterSelect} style={{ width: '100%' }} /></div>
+              <div><label style={labelStyle}>Не полюбляє</label><input type="text" maxLength={CONTACT_LIMITS.freeText} placeholder="гучну музику" value={dislikes} onChange={(e) => setDislikes(e.target.value.slice(0, CONTACT_LIMITS.freeText))} className={styles.filterSelect} style={{ width: '100%' }} /></div>
             </div>
 
             <div style={{ marginTop: 16 }}>
@@ -472,6 +640,7 @@ export default function Contacts() {
                             </div>
                           );
                         })}
+                        {contact.birthday && <div style={{ marginTop: 4, color: 'var(--color-muted)' }}>🎂 {formatBirthday(contact.birthday)}</div>}
                         {contact.email && <div style={{ marginTop: 4, color: 'var(--color-muted)' }}>{contact.email}</div>}
                         {contact.telegram && <div style={{ marginTop: 2, color: 'var(--color-muted)' }}>TG: {contact.telegram}</div>}
                         {contact.allergies && <div style={{ marginTop: 4, color: 'var(--color-warning)' }}>Алергії: {contact.allergies}</div>}
