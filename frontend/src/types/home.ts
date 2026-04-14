@@ -65,7 +65,32 @@ export interface HomeItem {
   category: string;
   notes: string;
   createdAt: string;
+  // Optional fields used by the "Підрядники" (contractors) section of Ремонт.
+  contact?: string;
+  salary?: string;
+  workTime?: string;
 }
+
+export type MealSlot = 'breakfast' | 'lunch' | 'dinner' | 'snack' | 'supper';
+
+export const mealSlotLabels: Record<MealSlot, string> = {
+  breakfast: 'Сніданок',
+  lunch: 'Ланч',
+  dinner: 'Обід',
+  snack: 'Перекус',
+  supper: 'Вечеря',
+};
+
+export const mealSlotIcons: Record<MealSlot, string> = {
+  breakfast: '🍳',
+  lunch: '🥪',
+  dinner: '🍲',
+  snack: '🍎',
+  supper: '🍽️',
+};
+
+// MealPlan maps an ISO date (YYYY-MM-DD) to the meals for that day.
+export type DailyMealPlan = Partial<Record<MealSlot, string>>;
 
 export interface Plant {
   id: string;

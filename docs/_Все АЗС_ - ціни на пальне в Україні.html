@@ -1,0 +1,1332 @@
+﻿
+<!DOCTYPE HTML>
+
+<html>
+
+<head>
+
+
+
+<!-- AdSense -->
+
+<script data-ad-client="ca-pub-4002582432727041" async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js"></script>
+
+
+
+<!-- Global site tag (gtag.js) - Google Analytics -->
+
+<script async src="https://www.googletagmanager.com/gtag/js?id=UA-79629941-2"></script>
+
+<script>
+
+  window.dataLayer = window.dataLayer || [];
+
+  function gtag(){dataLayer.push(arguments);}
+
+  gtag('js', new Date());
+
+
+
+  gtag('config', 'UA-79629941-2');
+
+</script>
+
+
+
+<!-- Google Tag Manager -->
+
+<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+
+new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+
+j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+
+'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+
+})(window,document,'script','dataLayer','GTM-KJT5G6D');</script>
+
+<!-- End Google Tag Manager -->
+
+
+
+<!-- Facebook Pixel Code -->
+
+<script>
+
+  !function(f,b,e,v,n,t,s)
+
+  {if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+
+  n.callMethod.apply(n,arguments):n.queue.push(arguments)};
+
+  if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
+
+  n.queue=[];t=b.createElement(e);t.async=!0;
+
+  t.src=v;s=b.getElementsByTagName(e)[0];
+
+  s.parentNode.insertBefore(t,s)}(window, document,'script',
+
+  'https://connect.facebook.net/en_US/fbevents.js');
+
+  fbq('init', '526113717797398');
+
+  fbq('track', 'PageView');
+
+</script>
+
+<noscript><img height="1" width="1" style="display:none"
+
+  src="https://www.facebook.com/tr?id=526113717797398&ev=PageView&noscript=1"
+
+/></noscript>
+
+<!-- End Facebook Pixel Code -->
+
+
+
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<meta name="Title" content="Будь в курсе цен на бензин!">
+
+<meta name="Keywords" content="стоимость, цена, топливо, бензин, А-95, А-92, А-80, газ, дизельное топливо, АЗС, заправки">
+
+<meta name="Description" content="Актуальные цены на топливо на заправках Украины. Заходи на сайт и будь в курсе цен на бензин, дизельное топливо и газ!">
+
+<title>"Все АЗС" - ціни на пальне в Україні</title>
+
+<link href="style_v35.css" rel="stylesheet" media="screen" />
+
+
+
+<script src="functions_v55.js"></script>
+
+<script src="jquery-1.6.2.min.js"></script>
+
+<script src="jquery.ui.core.js"></script>
+
+<script src="jquery.ui.datepicker.js"></script>
+
+<script type="text/javascript">
+
+    var cSpeed=9;
+
+	var cWidth=40;
+
+	var cHeight=40;
+
+	var cTotalFrames=12;
+
+	var cFrameWidth=40;
+
+	var cImageSrc='images/sprites.gif';
+
+
+
+	var cImageTimeout=false;
+
+	var cIndex=0;
+
+        var cXpos=0;
+
+	var cPreloaderTimeout=false;
+
+	var SECONDS_BETWEEN_FRAMES=0;
+
+
+
+	function startAnimation(){
+
+
+
+		document.getElementById('loaderImage').style.backgroundImage='url('+cImageSrc+')';
+
+		document.getElementById('loaderImage').style.width=cWidth+'px';
+
+		document.getElementById('loaderImage').style.height=cHeight+'px';
+
+
+
+		//FPS = Math.round(100/(maxSpeed+2-speed));
+
+		FPS = Math.round(100/cSpeed);
+
+		SECONDS_BETWEEN_FRAMES = 1 / FPS;
+
+
+
+		cPreloaderTimeout=setTimeout('continueAnimation()', SECONDS_BETWEEN_FRAMES/1000);
+
+
+
+	}
+
+
+
+	function continueAnimation(){
+
+
+
+		cXpos += cFrameWidth;
+
+		//increase the index so we know which frame of our animation we are currently on
+
+		cIndex += 1;
+
+
+
+		//if our cIndex is higher than our total number of frames, we're at the end and should restart
+
+		if (cIndex >= cTotalFrames) {
+
+			cXpos =0;
+
+			cIndex=0;
+
+		}
+
+
+
+		if(document.getElementById('loaderImage'))
+
+			document.getElementById('loaderImage').style.backgroundPosition=(-cXpos)+'px 0';
+
+
+
+		cPreloaderTimeout=setTimeout('continueAnimation()', SECONDS_BETWEEN_FRAMES*1000);
+
+	}
+
+
+
+	function stopAnimation(){//stops animation
+
+		clearTimeout(cPreloaderTimeout);
+
+		cPreloaderTimeout=false;
+
+	}
+
+
+
+	function imageLoader(s, fun)//Pre-loads the sprites image
+
+	{
+
+		clearTimeout(cImageTimeout);
+
+		cImageTimeout=0;
+
+		genImage = new Image();
+
+		genImage.onload=function (){cImageTimeout=setTimeout(fun, 0)};
+
+//                genImage.onerror=new Function('alert(\'Could not load the image\')');
+
+		genImage.src=s;
+
+	}
+
+
+
+	//The following code starts the animation
+
+  </script>
+
+
+
+<script>
+
+/**
+
+* Функция, которая отслеживает клики по исходящим ссылк в Analytics.
+
+* Эта функция применяет в качестве аргумента строку с действительным URL, после чего использует ее
+
+* как ярлык события. Если указать beacon в качестве метода передачи, данные обращений
+
+* будут отправляться с использованием метода navigator.sendBeacon в поддерживающих его браузерах.
+
+*/
+
+var trackOutboundLink = function(url) {
+
+   ga('send', 'event', 'outbound', 'click', url, {
+
+     'transport': 'beacon',
+
+     'hitCallback': function(){document.location = url;}
+
+   });
+
+}
+
+</script>
+
+<script>    $(document).ready(Init(18, 2, 87, 0))   </script>
+</head>
+
+
+
+
+
+
+
+<body onLoad="InitOnLoad()" onClick="onClick_body()">
+
+
+
+<!-- Google Tag Manager (noscript) -->
+
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-KJT5G6D"
+
+height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+
+<!-- End Google Tag Manager (noscript) -->
+
+<div id="loaderImage"></div>
+
+<script>new imageLoader(cImageSrc, 'startAnimation()');</script>
+
+
+
+<link href="style_v36.css" rel="stylesheet" type="text/css" />
+
+
+
+<div class="wrapper">
+
+  <!-- HEADER -->
+
+  <div id="header">  <div id="adv_mobi_kiev" style="display: none">    <a href="https://chipo.ua/uk/" target="_blank">
+            <img id="fuelcalculator" width="300px" height="40px" src="https://vseazs.com/images/adv/chipo_300_40.jpg" BORDER=0></a>  </div><!-- id="adv_mobi_kiev" -->  <div id="adv_kiev" style="display: none">    <a href="https://chipo.ua/uk/" target="_blank">
+            <img src="https://vseazs.com/images/adv/chipo_700_52.gif" width="700" height="52" border="0"></a>  </div><!-- id="adv_kiev" -->  <div id="logo"><img id="vseazs_logo" alt="vseazs" width="76px" height="76px" src="https://vseazs.com/images/logo.svg">  </div>  <div id="top_right_header">    <div id="top_title_large">      <h1>ЦІНИ НА БЕНЗИН, ДП, ГАЗ НА ЗАПРАВКАХ УКРАЇНИ</h1>    </div><div id="top_menu_container">  <a href="mailto:info@vseazs.com" id="menu_but_email">info@vseazs.com</a>  <a href="https://vseazs.com/informer.php" id="menu_but_getInformer" class=menu_but><span id="get_inf">ОТРИМАТИ</span> ІНФОРМЕР</a>  <a href="https://vseazs.com/autocalc.php" id="menu_but_calc" class=menu_but>АВТОКАЛЬКУЛЯТОР</a>  <a href="https://vseazs.com/stela.php" id="menu_but_stela" class=menu_but>СТЕЛА</a>  <a href="https://vseazs.com/osago.php" id="menu_but_osago" class=menu_but>АВТОЦИВІЛКА</a>  <a  id="menu_but_prices" class=menu_but_sel>ЦІНИ НА АЗС</a>  <a href="https://vseazs.com/about.php" id="menu_but_about" class=menu_but>ПРО ПРОЕКТ</a>  <div id="menu_but_menu" onClick="showLeftMenu()">    <div class="border-menu-container"><div id="navicon_menu_left" class="border-menu"></div></div>    <img alt="vseazs" id="logo_small" src="https://vseazs.com/images/logo.svg">  </div><!-- id="menu_but_menu" --></div><!-- id="top_menu_container" -->  </div></div>
+  <!-- /HEADER -->
+
+  <!-- CONTENT -->
+
+
+
+<style>
+
+.vseosago {
+
+	width: 100%; max-width: 1100px; height: auto;
+
+	margin: 0 auto 20px auto;
+
+	background: #ad7;
+
+	color: #222;
+
+	font-size: 16px;
+
+	text-decoration: none !important;
+
+	font-weight: bold;
+
+	text-align: center;
+
+	clear: both;
+
+	display: block;
+
+	cursor: pointer;
+
+}
+
+
+
+	.vseosago div {
+
+		margin: 0 auto; padding: 10px 95px;
+
+		display: inline-block;
+
+	}
+
+
+
+		.vseosago p {
+
+			line-height: 1.5;
+
+			float: left;
+
+		}
+
+
+
+		.vseosago div strong {
+
+			font-size: 22px;
+
+			line-height: 1.2;
+
+		}
+
+
+
+	.vseosago i {
+
+		width: 60px; height: 60px;
+
+		display: block;
+
+	}
+
+
+
+	.vseosago i.vseosago-left {
+
+		margin-left: -75px;
+
+		background-image: url('../images/vseosago/logo-vseazs.png');
+
+		background-image: url('../images/vseosago/logo-vseazs.svg'), none;
+
+		background-size: 100% 100%;
+
+		background-repeat: no-repeat;
+
+		float: left;
+
+	}
+
+	.vseosago i.vseosago-left-vseosago {
+
+		margin-left: -75px;
+
+		background-image: url('../images/vseosago/logo-vseosago.png');
+
+		background-image: url('../images/vseosago/logo-vseosago.gif'), none;
+
+		background-size: 100% 100%;
+
+		background-repeat: no-repeat;
+
+		float: left;
+
+	}
+
+
+
+	.vseosago i.vseosago-right {
+
+		margin-right: -75px;
+
+		background-image: url('../images/vseosago/logo-vseosago.png');
+
+		background-image: url('../images/vseosago/logo-vseosago2.gif'), none;
+
+		background-size: 100% 100%;
+
+		background-repeat: no-repeat;
+
+		float: right;
+
+	}
+
+
+
+
+
+
+
+.vseosago_articles_title {
+
+	width: 100%; max-width: 1100px; height: auto;
+
+	margin: 0 auto 0 auto;
+
+	background: #6776b6;
+
+	color: #f6f6f6;
+
+	font-size: 18px;
+
+	text-decoration: none !important;
+
+	font-weight: bold;
+
+	text-align: center;
+
+	clear: both;
+
+	display: block;
+
+cursor: pointer;
+
+}
+
+
+
+
+
+	.vseosago_articles_title div {
+
+		margin: 0 auto; padding: 10px 10px 0px 10px;
+
+		display: inline-block;
+
+	}
+
+		.vseosago_articles_title p {
+
+			line-height: 1.8;
+
+			float: left;
+
+		}
+
+		.vseosago_articles_title div strong {
+
+			font-size: 22px;
+
+			line-height: 1.2;
+
+		}
+
+	.vseosago_articles_title i {
+
+		width: 60px; height: 60px;
+
+		display: block;
+
+	}
+
+	.vseosago_articles_title i.vseosago_articles_title-left {
+
+		margin-left: -75px;
+
+		background-image: url('../images/vseosago/facebook.png');
+
+		background-size: 100% 100%;
+
+		background-repeat: no-repeat;
+
+		float: left;
+
+	}
+
+
+
+	.vseosago_articles_title i.vseosago_articles_title-right {
+
+		margin-right: -75px;
+
+		background-image: url('../images/vseosago/facebook.png');
+
+		background-size: 100% 100%;
+
+		background-repeat: no-repeat;
+
+		float: right;
+
+	}
+
+
+
+
+
+
+
+.vseosago_articles_buttons{
+
+	width: 100%; max-width: 1100px; height: auto;
+
+	margin: 0 auto 0 auto;
+
+	background: #6776b6;
+
+	color: #f6f6f6;
+
+	font-size: 18px;
+
+	text-decoration: none !important;
+
+	font-weight: bold;
+
+	text-align: center;
+
+	clear: both;
+
+	display: block;
+
+}
+
+	.vseosago_articles_buttons div {
+
+		margin: 0 auto; padding: 0px 10px 10px 10px;
+
+		display: inline-block;
+
+	}
+
+	.vseosago_articles_buttons i {
+
+		width: 60px; height: 60px;
+
+		display: block;
+
+	}
+
+	.vseosago_articles_buttons i.vseosago_articles_buttons_telegram {
+
+		margin: 0px 10px;
+
+		background-image: url('../images/vseosago/telegramm.png');
+
+		background-size: 100% 100%;
+
+		background-repeat: no-repeat;
+
+		float: right;
+
+		cursor: pointer;
+
+		}
+
+	.vseosago_articles_buttons i.vseosago_articles_buttons_facebook {
+
+		margin: 0px 10px;
+
+		background-image: url('../images/vseosago/facebook.png');
+
+		background-size: 100% 100%;
+
+		background-repeat: no-repeat;
+
+		float: right;
+
+		cursor: pointer;
+
+	}
+
+	.vseosago_articles_buttons i.vseosago_articles_buttons_instagram {
+
+		margin: 0px 10px;
+
+		background-image: url('../images/vseosago/instagram.png');
+
+		background-size: 100% 100%;
+
+		background-repeat: no-repeat;
+
+		float: right;
+
+		cursor: pointer;
+
+	}
+
+
+
+</style>
+
+
+
+<!--
+
+<a id="adv_kiev_vseosago_top" class="vseosago" href="https://vseazs.com/osago">
+
+	<div>
+
+		<i class="vseosago-left-vseosago"></i>
+
+		<p>
+
+		<strong>Как не переплачивать за автогражданку</strong>
+
+		<br />и получить кешбек 10% 
+
+		<br />vseosago.com
+
+		</p>
+
+		<i class="vseosago-right"></i>
+
+	</div>
+
+</a>
+
+-->
+
+
+
+<!--
+
+<a  target="_blank" id="adv_kiev_vseosago_top" class="vseosago" href="https://vseazs.com/osago.php">
+
+-->
+
+<!--
+
+<a  target="_blank" id="adv_kiev_vseosago_top" class="vseosago" href="https://vseosago.com.ua">
+
+-->
+
+
+<!--
+<a  target="_blank" id="adv_kiev_vseosago_top" class="vseosago" href="https://vseazs.com/osago.php">
+
+	<div>
+
+		<i class="vseosago-left-vseosago"></i>
+
+		<p>
+
+		Автоцивілка зі знижками до <b>15%</b>
+
+		<br />Великий вибір страхових компаній.
+
+		</p>
+
+		<i class="vseosago-right"></i>
+
+	</div>
+
+</a>
+-->
+
+
+
+
+
+
+
+
+
+<div id="Adsense_comp" >
+
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js"></script>
+
+
+<ins class="adsbygoogle"
+
+     style="display:inline-block;width:728px;height:90px"
+
+     data-ad-client="ca-pub-4002582432727041"
+
+     data-ad-slot="4412648814"></ins>
+
+<script>
+
+     (adsbygoogle = window.adsbygoogle || []).push({});
+
+</script>
+
+<br><br>
+
+</div>
+
+<div id="Adsense_mob">
+
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js"></script>
+
+<ins class="adsbygoogle"
+
+     style="display:block"
+
+     data-ad-client="ca-pub-4002582432727041"
+
+     data-ad-slot="1265407995"
+
+     data-ad-format="auto"
+
+     data-full-width-responsive="true"></ins>
+
+<script>
+
+     (adsbygoogle = window.adsbygoogle || []).push({});
+
+</script>
+
+<br><br>
+
+</div>
+
+
+
+
+
+
+
+  <div id="Content_container">
+
+
+
+  <!-- Left Menu -->
+
+  <div id="menu_left" class="display_none">  <ul>    <li id="li_menu_left_about" class=menu_left_item><a href="https://vseazs.com/about.php">ПРО ПРОЕКТ</a>    <li id="li_menu_left_prices"  class=menu_left_item_sel>ЦІНИ НА АЗС    <li id="li_menu_left_osago"  class=menu_left_item><a href="https://vseazs.com/osago.php">АВТОЦИВІЛКА</a>    <li id="li_menu_left_stela"  class=menu_left_item><a href="https://vseazs.com/stela.php">СТЕЛА</a>    <li id="li_menu_left_calc"  class=menu_left_item><a href="https://vseazs.com/autocalc.php">АВТОКАЛЬКУЛЯТОР</a>    <li id="li_menu_left_informer"  class=menu_left_item><a href="https://vseazs.com/informer.php">ОТРИМАТИ ІНФОРМЕР</a>    <li id="li_menu_left_email"  class=menu_left_item><a href="mailto:info@vseazs.net">info@vseazs.com</a>  </ul></div><!-- id="menu_left" -->
+  <script> $('#li_menu_left_prices').addClass('menu_left_item_sel'); </script>
+
+  <!-- /Left Menu -->
+
+
+
+    <div id="SelDateAndRegion_container">
+
+
+
+      <form name="DateForm" id="DateForm">
+
+        <span id="menu_but_date" >
+
+          <input type="text" readonly id="datepicker" class="calendar" value="14.04.2026" onClick="onClick_calendar()" onchange="ChangeDate()">
+
+          <label for="datepicker"><label>
+
+        </span><!-- id="menu_but_date" -->
+
+      </form>
+
+
+
+      <div id="dd" class="wrapper-dropdown-1" tabindex="1">
+
+        
+<div class="text_overflow_hidden">Сумська</div><ul class="dropdown"><li><a href="#" onClick="ChangeRegion (1)">Вінницька</a></li><li><a href="#" onClick="ChangeRegion (2)">Волинська</a></li><li><a href="#" onClick="ChangeRegion (3)">Дніпропетровська</a></li><li><a href="#" onClick="ChangeRegion (4)">Донецька</a></li><li><a href="#" onClick="ChangeRegion (5)">Житомирська</a></li><li><a href="#" onClick="ChangeRegion (6)">Закарпатська</a></li><li><a href="#" onClick="ChangeRegion (7)">Запорізька</a></li><li><a href="#" onClick="ChangeRegion (8)">Івано-Франківська</a></li><li><a href="#" onClick="ChangeRegion (9)">Київська</a></li><li><a href="#" onClick="ChangeRegion (10)">Кіровоградська</a></li><li><a href="#" onClick="ChangeRegion (11)">Крим</a></li><li><a href="#" onClick="ChangeRegion (12)">Луганська</a></li><li><a href="#" onClick="ChangeRegion (13)">Львівська</a></li><li><a href="#" onClick="ChangeRegion (14)">Миколаївська</a></li><li><a href="#" onClick="ChangeRegion (15)">Одеська</a></li><li><a href="#" onClick="ChangeRegion (16)">Полтавська</a></li><li><a href="#" onClick="ChangeRegion (17)">Рівненська</a></li><li><a href="#" onClick="ChangeRegion (18)">Сумська</a></li><li><a href="#" onClick="ChangeRegion (19)">Тернопільська</a></li><li><a href="#" onClick="ChangeRegion (20)">Харківська</a></li><li><a href="#" onClick="ChangeRegion (21)">Херсонська</a></li><li><a href="#" onClick="ChangeRegion (22)">Хмельницька</a></li><li><a href="#" onClick="ChangeRegion (23)">Черкаська</a></li><li><a href="#" onClick="ChangeRegion (24)">Чернігівська</a></li><li><a href="#" onClick="ChangeRegion (25)">Чернівецька</a></li></ul>
+      </div>
+
+
+
+    </div><!-- id="SelDateAndRegion_container" -->
+
+
+
+    <div id="stella_price_container">
+
+      
+<div class="stella_price_top"></div><div class="stella_price_content"><div id="stella_azs_title" class="wrapper-dropdown-brand" tabindex="1"><div id="stella_azs_title2" class="text_overflow_hidden">Максимальная цена</div>  <ul id="ulBrands" class="dropdown"><li><a href="#" onclick="ChangeBrand(87)">Максимальная цена</a></li><li><a href="#" onclick="ChangeBrand(88)">Минимальная цена</a></li><li><a href="#" onclick="ChangeBrand(89)">Средняя цена</a></li><li><a href="#" onclick="ChangeBrand(166)">AMIC</a></li><li><a href="#" onclick="ChangeBrand(186)">BVS</a></li><li><a href="#" onclick="ChangeBrand(138)">Marshal</a></li><li><a href="#" onclick="ChangeBrand(173)">SUN OIL</a></li><li><a href="#" onclick="ChangeBrand(61)">БРСМ-нафта</a></li><li><a href="#" onclick="ChangeBrand(12)">ОККО</a></li>  </ul></div><div onClick="ChangeSelPrice(1)" id="price_bar_1" class="price_bar_dark"><div class="price_title"><p><b><a id="price_title_1" class="price_title">A-98</a></b></p></div><div id="PriceID1" class="price_number"><p>-.--</p></div></div><div onClick="ChangeSelPrice(2)" id="price_bar_2" class="price_bar_sel"><div  class="price_title_sel"><p><b><a id="price_title_2" class="price_title_sel">A-95+</a></b></p></div><div id="PriceID2" class="price_number_sel"><p>79.90</p></div></div><div onClick="ChangeSelPrice(3)" id="price_bar_3" class="price_bar_dark"><div class="price_title"><p><b><a id="price_title_3" class="price_title">A-95</a></b></p></div><div id="PriceID3" class="price_number"><p>76.90</p></div></div><div onClick="ChangeSelPrice(4)" id="price_bar_4" class="price_bar_light"><div class="price_title"><p><b><a id="price_title_4" class="price_title">A-92</a></b></p></div><div id="PriceID4" class="price_number"><p>68.90</p></div></div><div onClick="ChangeSelPrice(5)" id="price_bar_5" class="price_bar_dark"><div class="price_title"><p><b><a id="price_title_5" class="price_title">A-80</a></b></p></div><div id="PriceID5" class="price_number"><p>-.--</p></div></div><div onClick="ChangeSelPrice(6)" id="price_bar_6" class="price_bar_light"><div class="price_title"><p><b><a id="price_title_6" class="price_title">ДП</a></b></p></div><div id="PriceID6" class="price_number"><p>93.90</p></div></div><div onClick="ChangeSelPrice(7)" id="price_bar_7" class="price_bar_dark"><div class="price_title"><p><b><a id="price_title_7" class="price_title">ДП+</a></b></p></div><div id="PriceID7" class="price_number"><p>-.--</p></div></div><div onClick="ChangeSelPrice(8)" id="price_bar_8" class="price_bar_light"><div class="price_title"><p><b><a id="price_title_8" class="price_title">Газ</a></b></p></div><div id="PriceID8" class="price_number"><p>49.90</p></div></div></div><div class="stella_price_bottom"></div><br><br>
+<div class="adv_left_right">
+
+	   <!-- start New_content_v1 for vseazs.com -->
+
+	   <!--
+
+<div id="adpartner-jsunit-6015">
+
+    <script type="text/javascript">
+
+        var head = document.getElementsByTagName('head')[0];
+
+        var script = document.createElement('script');
+
+        script.type = 'text/javascript';
+
+        script.async = true;
+
+        script.src = "//a4p.adpartner.pro/jsunit?id=6015&ref=" + encodeURIComponent(document.referrer) + "&" + Math.random();
+
+        head.appendChild(script);
+
+    </script>
+
+</div>
+
+-->
+
+<!-- end New_content_v1 for vseazs.com -->
+
+</div>
+
+
+
+    </div><!-- id="stella_price_container" -->
+
+
+
+    <div id="PricesTableContainer" class="float_left">
+
+          <div id="PricesTableTopPusher"></div>
+
+          <div id="PricesTableContainer">
+
+            <div id="PricesTable">
+
+            </div>
+
+          </div>
+
+
+
+    </div><!-- id="PricesTableContainer" -->
+
+
+
+    <div id="AutoCalc_container">
+
+      <form name="AutoCalcForm" id="AutoCalcForm" method="post" action="#">  <div id="calc_container">    <div id="calc_header">Автокалькулятор</div>    <div id="calc_top">      <div id="calc_sel_type" class="wrapper-dropdown-calc" tabindex="1">        <div id="calc_sel_type_title"  class="text_overflow_hidden">Я хочу розрахувати</div>        <ul id="calc_ul_type" class="dropdown">          <li><a href="#" onClick="set_options(0, 0)">Я хочу розрахувати</a></li>          <li><a href="#" onClick="set_options(0, 1)">Я знаю</a></li>        </ul>      </div>      <div id="calc_sel_param1" class="wrapper-dropdown-calc" tabindex="1">        <div id="calc_sel_param_title1" class="text_overflow_hidden">-оберіть параметр-</div>        <ul id="calc_ul_param1" class="dropdown">          <li id="calc_distance_li1"><a href="#" onClick="set_options(1, 2)">відстань</a></li>          <li id="calc_fuel_li1"><a href="#" onClick="set_options(1, 3)">кількість пального</a></li>          <li id="calc_consumption_li1"><a href="#" onClick="set_options(1, 4)">витрата пального</a></li>          <li id="calc_summ_li1"><a href="#" onClick="set_options(1, 5)">загальна вартість пального</a></li>        </ul>      </div>      <div id="calc_sel_param2" class="wrapper-dropdown-calc" tabindex="1">        <div id="calc_sel_param_title2" class="text_overflow_hidden">-оберіть параметр-</div>        <ul id="calc_ul_param2" class="dropdown">          <li id="calc_distance_li2"><a href="#" onClick="set_options(2, 2)">відстань</a></li>          <li id="calc_fuel_li2"><a href="#" onClick="set_options(2, 3)">кількість пального</a></li>          <li id="calc_consumption_li2"><a href="#" onClick="set_options(2, 4)">витрата пального</a></li>          <li id="calc_summ_li2"><a href="#" onClick="set_options(2, 5)">загальна вартість пального</a></li>        </ul>      </div>    </div>    <div id="calc_middle">      <div id="calc_title_input" class="calc_title">Відомі дані</div>      <div class="calc_label">ціна 1 л пального, грн/л</div>      <div><input class="calc_input" align="center" size="6" type="text" value="10.00" id="calcPrice" maxlength=6 onkeypress="UnSubmit()" onpropertychange="calc_Calculate ()" oninput="calc_Calculate ()" onFocus="SelThis(document.AutoCalcForm.calcPrice)" disabled></div>      <div class="calc_label" id="calc_input_title_param1">---</div>      <div><input class="calc_input" align="center" size="6" type="text" value="0" id="calc_input_param1" maxlength=6 onkeypress="UnSubmit()" onpropertychange="calc_Calculate ()" oninput="calc_Calculate ()" onFocus="SelThis(document.AutoCalcForm.calc_input_param1)" disabled></div>      <div class="calc_label" id="calc_input_title_param2">---</div>      <div><input class="calc_input" align="center" size="6" type="text" value="0" id="calc_input_param2" maxlength=6 onkeypress="UnSubmit()" onpropertychange="calc_Calculate ()" oninput="calc_Calculate ()" onFocus="SelThis(document.AutoCalcForm.calc_input_param2)" disabled></div>    </div>    <div id="calc_bottom">      <div id="calc_title_output" class="calc_title">Результат</div>      <div class="calc_label" id="calc_output_title_param1">---</div>      <div id="calc_output_param1" class="calc_res">0</div>      <div class="calc_label" id="calc_output_title_param2">---</div>      <div id="calc_output_param2" class="calc_res">0</div>      <div class="calc_label">вартість 1 км, грн/км</div>      <div id="calcPricekm" class="calc_res">0</div>    </div>  </div></form><script> $(document).ready(Init_setPriciInCalc()) </script>
+<div class="adv_left_right">
+
+	  <!-- start New_content_right_left for vseazs.com -->
+
+	  <!--
+
+<div id="adpartner-jsunit-6016">
+
+    <script type="text/javascript">
+
+        var head = document.getElementsByTagName('head')[0];
+
+        var script = document.createElement('script');
+
+        script.type = 'text/javascript';
+
+        script.async = true;
+
+        script.src = "//a4p.adpartner.pro/jsunit?id=6016&ref=" + encodeURIComponent(document.referrer) + "&" + Math.random();
+
+        head.appendChild(script);
+
+    </script>
+
+</div>
+
+-->
+
+<!-- end New_content_right_left for vseazs.com -->
+
+</div>
+
+    </div><!-- id="AutoCalc_container" -->
+
+	
+
+	
+
+<div id="adv_mobi_bottom_covid">
+
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js"></script>
+
+<!-- adaptive_horizontal -->
+
+<ins class="adsbygoogle"
+
+     style="display:block"
+
+     data-ad-client="ca-pub-4002582432727041"
+
+     data-ad-slot="1762148704"
+
+     data-ad-format="auto"
+
+     data-full-width-responsive="true"></ins>
+
+<script>
+
+     (adsbygoogle = window.adsbygoogle || []).push({});
+
+</script>
+
+</div>
+
+
+
+<div id="adv_bottom_covid">
+
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js"></script>
+
+<!-- block_728_90 -->
+
+<ins class="adsbygoogle"
+
+     style="display:inline-block;width:728px;height:90px"
+
+     data-ad-client="ca-pub-4002582432727041"
+
+     data-ad-slot="8519607673"></ins>
+
+<script>
+
+     (adsbygoogle = window.adsbygoogle || []).push({});
+
+</script>
+
+</div>
+
+
+
+
+<!--	 
+
+<a target="_blank"  class="vseosago" href="https://vseazs.com/osago.php">
+
+-->
+<!--
+
+<a target="_blank"  class="vseosago" href="https://vseosago.com.ua">
+
+	<div>
+
+		<i class="vseosago-left-vseosago"></i>
+
+		<p>
+
+		<strong>Автоцивілка онлайн</strong>
+
+		<br />Чесна ціна одразу, без кешбеків та промокодів.
+
+		</p>
+
+		<i class="vseosago-right"></i>
+
+	</div>
+
+</a>
+
+-->
+
+<div id="Adsense_mob_bottom">
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js"></script>
+<!-- adaptive_2 -->
+<ins class="adsbygoogle"
+     style="display:block"
+     data-ad-client="ca-pub-4002582432727041"
+     data-ad-slot="1265407995"
+     data-ad-format="auto"
+     data-full-width-responsive="true"></ins>
+<script>
+     (adsbygoogle = window.adsbygoogle || []).push({});
+</script>
+<br><br>
+</div>
+
+
+<!--
+
+<a target="_blank"  id="adv_vseosago_facebook"  href="https://facebook.com/story.php?story_fbid=1390966871093741&id=1177328885790875">	
+
+<span class="vseosago_articles_title">
+
+<div  >
+
+		<i class="vseosago_articles_title-left"></i>
+
+		<p>
+
+		Відтепер перевірити автоцивілку
+
+		<br />можуть будь-коли
+
+    		</p>
+
+		<i class="vseosago_articles_title-right"></i>
+
+	</div>
+
+</span>
+
+</a>
+
+-->
+
+
+
+<!-- start New_mob_content_V1 for vseazs.com -->
+
+<!--
+
+<div id="adv_mobi_bottom">
+
+<div id="adpartner-jsunit-6033">
+
+    <script type="text/javascript">
+
+        var head = document.getElementsByTagName('head')[0];
+
+        var script = document.createElement('script');
+
+        script.type = 'text/javascript';
+
+        script.async = true;
+
+        script.src = "//a4p.adpartner.pro/jsunit?id=6033&ref=" + encodeURIComponent(document.referrer) + "&" + Math.random();
+
+        head.appendChild(script);
+
+    </script>
+
+</div>
+
+-->
+
+<!-- end New_mob_content_V1 for vseazs.com -->
+
+
+
+<!-- 
+
+<span class="vseosago_articles_buttons">
+
+	<div>
+
+		<a target="_blank" href="https://t.me/vseosagocom/9"><i class="vseosago_articles_buttons_telegram"></i></a>
+
+
+
+		<a target="_blank" href="https://www.instagram.com/p/BwSR5ZajYpn/"><i class="vseosago_articles_buttons_instagram"></i></a>	
+
+		<a target="_blank" href="https://www.facebook.com/1177328885790875/posts/1192674410922989"><i class="vseosago_articles_buttons_facebook"></i></a>
+
+		<a target="_blank" href="https://t.me/vseosagocom/9"><i class="vseosago_articles_buttons_telegram"></i></a>
+
+
+
+	</div>
+
+</span>
+
+-->
+
+
+
+    <div id="InfoUnderPrices_container">
+
+
+
+<!--<div id="Adsense_comp" class="div_inline">-->
+
+<!--
+
+<script async src="//pagead2.googlesyndication.com/pagead/js/adsbygoogle.js"></script>
+
+<ins class="adsbygoogle"
+
+     style="display:inline-block;width:728px;height:90px"
+
+     data-ad-client="ca-pub-4002582432727041"
+
+     data-ad-slot="4412648814"></ins>
+
+<script>
+
+(adsbygoogle = window.adsbygoogle || []).push({});
+
+</script>
+
+<br><br>
+
+-->
+
+<!--</div>-->
+
+
+
+<!--<div id="Adsense_mob">-->
+
+
+
+
+<!--
+
+<script async src="//pagead2.googlesyndication.com/pagead/js/adsbygoogle.js"></script>
+
+<ins class="adsbygoogle"
+
+     style="display:inline-block;width:320px;height:100px"
+
+     data-ad-client="ca-pub-4002582432727041"
+
+     data-ad-slot="7592467610"></ins>
+
+<script>
+
+(adsbygoogle = window.adsbygoogle || []).push({});
+
+</script>
+
+-->
+
+<!--</div>-->
+
+<!--
+
+       <p>Поділитися з друзями</p>
+
+          <div>
+
+          <script type="text/javascript">(function() {
+
+            if (window.pluso)if (typeof window.pluso.start == "function") return;
+
+            if (window.ifpluso==undefined) { window.ifpluso = 1;
+
+              var d = document, s = d.createElement('script'), g = 'getElementsByTagName';
+
+              s.type = 'text/javascript'; s.charset='UTF-8'; s.async = true;
+
+              s.src = ('https:' == window.location.protocol ? 'https' : 'http')  + '://share.pluso.ru/pluso-like.js';
+
+              var h=d[g]('body')[0];
+
+              h.appendChild(s);
+
+            }})();</script>
+
+            <div class="pluso" data-background="none;" data-services="facebook,twitter,pinterest,blogger" data-options="medium,square,line,horizontal,counter,sepcounter=1,theme=14"></div>
+
+          </div>
+
+		  -->
+
+<!--
+
+      <br><br><br>
+
+ -->     
+
+
+
+<!-- реклама -->
+
+<!-- 
+
+<div id="adv_container"><br><div id="adv_header">Помоги нашему проекту - кликни рекламу ниже! Спасибо!</div>
+
+<img id="arrow" width="30" height="25" src="http://vseazs.com/images/arrow.png" BORDER=0>
+<br>
+
+
+
+<div id="RTBDIV_12179">
+
+        <div id="RTBPL_12179">
+
+            <a href="//rtbsystem.com/ru/advertiser/request">Добавить рекламное обьявление</a>
+
+        </div>
+
+</div>
+
+<script type="text/javascript">
+
+    if (document.getElementById('RTBDIV_12179')) {
+
+        var I12179SD = new Date();
+
+        document.write('<scr'+'ipt type="text/javascript" async '
+
+            +'src="//code.rtbsystem.com/12179.js?t='+I12179SD.getYear()+I12179SD.getMonth()
+
+            +I12179SD.getDay()+I12179SD.getHours() + '" charset="utf-8" ></scr'+'ipt>');
+
+    }
+
+</script>
+
+
+
+<br><br><br>
+
+</div>
+
+ -->     
+
+      
+
+      <div class="div_inline">
+
+        <br><br><p3>Примітка - Вартість пального вказана згідно з матеріалами сайтів: <a href="http://minfin.com.ua">minfin.com.ua</a>, <a href="http://neftemarket.net">neftemarket.net</a> 
+
+       </p3><br>
+
+        <p3>Ціни на пальне на заправках можуть відрізнятися від вказаних на сайті.</p3><br><br>
+
+        <span id="tags">
+
+          <p3 align="left">География сервиса: цена на бензин, дизельное топливо, газ представлена для АЗС Украины в Симферополе и Крыму, Виннице и Винницкой области,
+
+            Луцке и Волынской области, Днепропетровске и Днепропетровской области, Донецке и Донецкой, Житомире и Житомирской области, Ужгороде и Закарпатской области,
+
+            Запорожье и Запорожской области, Ивано-Франковске и Ивано-Франковской области, Киеве и Киевской области, Кировограде и Кировоградской области,
+
+            Луганске и Луганской области, Львове и Львовской области, Николаеве и Николаевской области, Одессе и Одесской области, Сумах и Сумской области,
+
+            Полтаве и Полтавской области, Ровно и Ровенской области, Харькове и Харьковской области, Тернополе и Тернопольской области, Херсоне и Херсонской области,
+
+            Хмельницком и Хмельницкой области, Черкассах и Черкасской области, Черновцах и Черновицкой области.
+
+          </p3><br><br>
+
+          <p3 align="left">Нас находят по запросам: цена на топливо в Украине, стоимость топлива, цена на бензин, цены на АЗС, цены на заправках, АЗС Украины, заправки Украины, А-98, А-95+, А-95, А-92, А-80, А-76, дизельное топливо, газ</p3>
+
+        </span>
+
+        <br><br><br><p align="center">Наші партнери: <a rel="nofollow" href="http://kartagoroda.com.ua">Розрахунок відстані та маршрутів</a>, <a href="https://carvester.com.ua/">Пошук Авто, Україна</a>, <a href="https://ua.jooble.org/">Робота Jooble</a> <!-- <a href="https://amortizatory.net/kyb/">Амортизатори Kayaba</a>,--> <!--<a href="https://www.autosvit.com.ua">Автобазар України</a><span class="adv_pc">--><!--, <a href="https://motorgo.net/">Інтернет-магазин автозапчастин</a> --></span></p><br><br>
+
+      </div>
+
+    </div><!-- id="InfoUnderPrices_container" -->
+
+
+
+  </div><!-- id="Content_container" -->
+
+  <!-- /CONTENT -->
+
+
+
+  <div id="azs_adv_800"></div>
+
+  <div id="azs_adv_close_800">закрити</div>
+
+  <div id="azs_adv_600"></div>
+
+  <div id="azs_adv_close_600">закрити</div>
+
+  <div id="azs_adv_320"></div>
+
+  <div id="azs_adv_close_320">закрити</div>
+
+  <div id="azs_adv_widget_400"><a id="adv_href" href="https://play.google.com/store/apps/details?id=com.vseazs.app" target="_blank"><img width="320px" height="480px" src="https://vseazs.com/images/adv_widget/widget_banner4.png"></a></div>
+
+  <div id="azs_adv_widget_close_400">закрити</div>
+
+  <div id="azs_adv_app_dtp_400"><a id="adv_href" href="https://play.google.com/store/apps/details?id=com.vseosago.app.android" target="_blank"><img width="320px" height="480px" src="https://vseazs.com/images/adv_app_dtp/banner1.png"></a></div>
+
+  <div id="azs_adv_app_dtp_close_400">закрити</div>
+
+  <div id="fog"></div>
+
+
+
+</div><!-- class="wrapper" -->
+
+
+
+
+
+<!-- FOOTER -->
+
+<div class="footer">
+
+  ﻿<p align="center">
+Перепечатку матеріалів дозволено за наявності гіперпосилання на джерело - https://vseazs.com<br>
+</p>
+<p align="center" id="footer_adv">
+Адміністрація сайту не несе відповідальність за рекламні матеріали, а також за наслідки їх публікації та використання.
+</p>
+
+
+</div><!-- id="footer_container" -->
+
+<!-- /FOOTER -->
+
+
+
+
+<div class="center_container">
+<div class="div_inline_footer">
+</div>
+</div>
+
+
+
+
+</body>
+
+</html>
+

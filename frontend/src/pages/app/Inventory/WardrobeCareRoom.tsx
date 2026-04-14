@@ -62,11 +62,15 @@ export default function WardrobeCareRoom() {
 
   return (
     <>
-      <Header breadcrumbs={[
-        { label: 'Головна', path: '/home' },
-        { label: 'Дім', path: '/inventory' },
-        { label: 'Догляд за гардеробом' },
-      ]} />
+      <Header
+        title="Догляд за одягом"
+        breadcrumbs={[
+          { label: 'Головна', path: '/home' },
+          { label: 'Дім', path: '/inventory' },
+          { label: 'Вітальня', path: '/inventory/living-room' },
+          { label: 'Догляд за одягом' },
+        ]}
+      />
       <div className={styles.page}>
         <div className={styles.statsRow}>
           <div className={styles.statCard}>

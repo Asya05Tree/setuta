@@ -114,11 +114,15 @@ export default function HallwayRoom() {
 
   return (
     <>
-      <Header breadcrumbs={[
-        { label: 'Головна', path: '/home' },
-        { label: 'Дім', path: '/inventory' },
-        { label: 'Гардероб' },
-      ]} />
+      <Header
+        title="Гардероб"
+        breadcrumbs={[
+          { label: 'Головна', path: '/home' },
+          { label: 'Дім', path: '/inventory' },
+          { label: 'Вітальня', path: '/inventory/living-room' },
+          { label: 'Гардероб' },
+        ]}
+      />
       <div className={styles.page}>
 
         <div className={styles.statsRow}>

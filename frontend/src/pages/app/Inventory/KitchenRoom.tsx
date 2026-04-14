@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import Header from '../../../components/Header';
+// Meal plan tab added below.
 import { useHomeStore } from '../../../store/homeStore';
 import type { HomeItem } from '../../../types/home';
 import styles from '../Finance/Finance.module.css';
@@ -87,14 +88,15 @@ export default function KitchenRoom() {
 
   return (
     <>
-      <Header title="Кухня" />
+      <Header
+        title="Кухня"
+        breadcrumbs={[
+          { label: 'Головна', path: '/home' },
+          { label: 'Дім', path: '/inventory' },
+          { label: 'Кухня' },
+        ]}
+      />
       <div className={styles.page}>
-        <div style={{ marginBottom: 16 }}>
-          <Link to="/inventory" style={{ color: 'var(--color-accent)', fontSize: '0.875rem' }}>
-            &larr; Дім
-          </Link>
-        </div>
-
         <div className={styles.tabs}>
           <button
             className={`${styles.tab} ${tab === 'overview' ? styles.tabActive : ''}`}
@@ -107,6 +109,9 @@ export default function KitchenRoom() {
           </Link>
           <Link to="/inventory/kitchen/recipes" className={styles.tab}>
             Книга рецептів
+          </Link>
+          <Link to="/inventory/kitchen/meal-plan" className={styles.tab}>
+            План харчування
           </Link>
           <button
             className={`${styles.tab} ${tab === 'appliances' ? styles.tabActive : ''}`}
